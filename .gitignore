@@ -1,0 +1,46 @@
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Dataset
+dataset/
+
+# Trained model weights
+models/*.keras
+models/*.h5
+models/*.pth
+models/*.pt
+
+# Large compressed files
+*.zip
+*.tar.gz
+
+# Frontend dependencies
+node_modules/
+frontend/dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# IDE settings
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log
+gradcam/*.png
