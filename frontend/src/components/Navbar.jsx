@@ -6,9 +6,6 @@ import { Menu, X } from 'lucide-react'
 const links = [
   { name: 'Overview', path: '/' },
   { name: 'Analysis', path: '/analysis' },
-  { name: 'Explainability', path: '/explainability' },
-  { name: 'Performance', path: '/performance' },
-  { name: 'Research', path: '/research' },
 ]
 
 export default function Navbar() {
@@ -33,7 +30,7 @@ export default function Navbar() {
           </div>
 
           <p className="mt-2 text-[11px] font-medium tracking-wide text-[#526D82]">
-            Dermoscopic Imaging Research
+            AI-Powered Skin Lesion Analysis
           </p>
         </Link>
 

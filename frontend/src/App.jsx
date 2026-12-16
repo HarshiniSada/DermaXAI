@@ -1,7 +1,9 @@
+
 import {
   BrowserRouter,
   Routes,
-  Route
+  Route,
+  Navigate,
 } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
@@ -10,9 +12,6 @@ import ScrollToTop from './components/ScrollToTop'
 
 import Home from './pages/Home'
 import Analysis from './pages/Analysis'
-import Explainability from './pages/Explainability'
-import Performance from './pages/Performance'
-import Research from './pages/Research'
 
 export default function App() {
   return (
@@ -28,7 +27,10 @@ export default function App() {
 
           <Routes>
 
-            <Route path="/" element={<Home />} />
+            <Route
+              path="/"
+              element={<Home />}
+            />
 
             <Route
               path="/analysis"
@@ -36,18 +38,8 @@ export default function App() {
             />
 
             <Route
-              path="/explainability"
-              element={<Explainability />}
-            />
-
-            <Route
-              path="/performance"
-              element={<Performance />}
-            />
-
-            <Route
-              path="/research"
-              element={<Research />}
+              path="*"
+              element={<Navigate to="/" replace />}
             />
 
           </Routes>
