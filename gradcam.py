@@ -4,7 +4,9 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import cv2
+import time
 
+from functools import lru_cache
 from tensorflow.keras.applications.resnet50 import preprocess_input
 
 from config import (
@@ -17,59 +19,142 @@ from config import (
     SEED
 )
 
+
 LAST_CONV_LAYER = "conv5_block3_out"
 
 
+# Build and cache Grad-CAM models
+@lru_cache(maxsize=1)
+def build_gradcam_models(model):
+
+    feature_layer = model.get_layer(LAST_CONV_LAYER)
+
+    feature_extractor = tf.keras.Model(
+        inputs=model.inputs,
+        outputs=feature_layer.output
+    )
+
+    classifier = tf.keras.Model(
+        inputs=feature_layer.output,
+        outputs=model.output
+    )
+
+    return feature_extractor, classifier
+
+
+# Generate optimized Grad-CAM heatmap
 def generate_heatmap(image_array, model):
 
-    grad_model = tf.keras.models.Model(
-        inputs=model.inputs,
-        outputs=[
-            model.get_layer(LAST_CONV_LAYER).output,
-            model.output
-        ]
+    start = time.perf_counter()
+
+    print(
+        "[Grad-CAM] Starting inference",
+        flush=True
     )
 
-    with tf.GradientTape() as tape:
+    image_array = tf.convert_to_tensor(
+        image_array,
+        dtype=tf.float32
+    )
 
-        tape.watch(image_array)
+    feature_extractor, classifier = (
+        build_gradcam_models(model)
+    )
 
-        conv_outputs, predictions = grad_model(
-            image_array, training=False
+    print(
+        "[Grad-CAM] Models ready",
+        flush=True
+    )
+
+    # Extract ResNet-50 features outside GradientTape
+    conv_outputs = feature_extractor(
+        image_array,
+        training=False
+    )
+
+    print(
+        "[Grad-CAM] Feature extraction completed",
+        flush=True
+    )
+
+    # Calculate gradients through classification head only
+    with tf.GradientTape(
+        watch_accessed_variables=False
+    ) as tape:
+
+        tape.watch(conv_outputs)
+
+        predictions = classifier(
+            conv_outputs,
+            training=False
         )
 
-        predicted_class = tf.argmax(predictions[0])
+        predicted_class = tf.argmax(
+            predictions[0]
+        )
 
-        class_score = predictions[:, predicted_class]
+        class_score = tf.gather(
+            predictions,
+            predicted_class,
+            axis=1
+        )
 
     gradients = tape.gradient(
-        class_score, conv_outputs
+        class_score,
+        conv_outputs
     )
 
+    if gradients is None:
+        raise RuntimeError(
+            "Grad-CAM gradient computation failed."
+        )
+
+    print(
+        "[Grad-CAM] Gradients computed",
+        flush=True
+    )
+
+    # Calculate average gradient weights
     pooled_gradients = tf.reduce_mean(
-        gradients, axis=(0, 1, 2)
+        gradients,
+        axis=(0, 1, 2)
     )
 
-    conv_outputs = conv_outputs[0]
-
+    # Generate weighted activation map
     heatmap = tf.reduce_sum(
-        conv_outputs * pooled_gradients,
+        conv_outputs[0] * pooled_gradients,
         axis=-1
     )
 
-    heatmap = tf.maximum(heatmap, 0)
-
-    heatmap = tf.math.divide_no_nan(
-        heatmap, tf.reduce_max(heatmap)
+    # Apply ReLU
+    heatmap = tf.maximum(
+        heatmap,
+        0
     )
 
-    return (
+    # Normalize heatmap
+    heatmap = tf.math.divide_no_nan(
+        heatmap,
+        tf.reduce_max(heatmap)
+    )
+
+    result = (
         heatmap.numpy(),
         int(predicted_class.numpy()),
         predictions.numpy()[0]
     )
 
+    elapsed = time.perf_counter() - start
 
+    print(
+        f"[Grad-CAM] Completed in {elapsed:.2f} seconds",
+        flush=True
+    )
+
+    return result
+
+
+# Generate and save Grad-CAM visualizations
 def visualize_gradcam(image_path, model, actual_class):
 
     # Load original image
@@ -99,20 +184,25 @@ def visualize_gradcam(image_path, model, actual_class):
 
     confidence = probabilities[predicted_index] * 100
 
-    # Resize and colour the heatmap
+    # Resize heatmap
     heatmap = cv2.resize(
         heatmap,
         (IMG_SIZE[1], IMG_SIZE[0])
     )
 
-    heatmap = np.uint8(255 * heatmap)
+    heatmap = np.uint8(
+        255 * np.clip(heatmap, 0, 1)
+    )
 
+    # Apply colour map
     colored_heatmap = cv2.applyColorMap(
-        heatmap, cv2.COLORMAP_JET
+        heatmap,
+        cv2.COLORMAP_JET
     )
 
     colored_heatmap = cv2.cvtColor(
-        colored_heatmap, cv2.COLOR_BGR2RGB
+        colored_heatmap,
+        cv2.COLOR_BGR2RGB
     )
 
     # Overlay heatmap on original image
@@ -123,7 +213,10 @@ def visualize_gradcam(image_path, model, actual_class):
     )
 
     # Display results
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+    fig, axes = plt.subplots(
+        1, 3,
+        figsize=(12, 4)
+    )
 
     axes[0].imshow(original_image)
     axes[0].set_title("Original Image")
@@ -145,23 +238,46 @@ def visualize_gradcam(image_path, model, actual_class):
 
     plt.tight_layout()
 
+    # Save visualization
     output_path = (
         GRADCAM_DIR / f"{image_path.stem}_gradcam.png"
     )
 
-    plt.savefig(output_path, dpi=300)
-    plt.close()
-
-    print("Saved:", output_path.name)
-
-
-def run_gradcam():
-
-    model = tf.keras.models.load_model(
-        MODEL_DIR / "best_model.keras"
+    plt.savefig(
+        output_path,
+        dpi=300
     )
 
-    test_df = pd.read_csv(DATASET_DIR / "test.csv")
+    plt.close(fig)
+
+    print(
+        "Saved:",
+        output_path.name,
+        flush=True
+    )
+
+
+# Generate Grad-CAM gallery from held-out test images
+def run_gradcam():
+
+    print(
+        "[Grad-CAM] Loading trained model...",
+        flush=True
+    )
+
+    model = tf.keras.models.load_model(
+        MODEL_DIR / "best_model.keras",
+        compile=False
+    )
+
+    print(
+        "[Grad-CAM] Model loaded successfully",
+        flush=True
+    )
+
+    test_df = pd.read_csv(
+        DATASET_DIR / "test.csv"
+    )
 
     # Select three test images from each class
     for class_name in CLASSES:

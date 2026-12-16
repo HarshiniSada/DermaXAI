@@ -1,313 +1,565 @@
-
-import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import {
-  ArrowUpRight,
-  ArrowRight,
-  ScanLine,
-  BrainCircuit,
-  Activity,
-  Layers3,
-  Database,
-  ShieldCheck,
-  Microscope,
-  Cpu
-} from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 
-const features = [
+import ImageComparison from '../components/ImageComparison'
+
+const statistics = [
   {
-    icon: ScanLine,
-    title: 'Intelligent Classification',
-    description:
-      'Deep learning-powered classification of four distinct skin lesion categories using ResNet-50.',
+    value: '2,000',
+    label: 'Experimental images',
   },
   {
-    icon: BrainCircuit,
-    title: 'Explainable Intelligence',
-    description:
-      'Understand the regions influencing model predictions through Grad-CAM visualisations.',
+    value: '4',
+    label: 'Lesion categories',
   },
   {
-    icon: Activity,
-    title: 'Transparent Performance',
+    value: '63.67%',
+    label: 'Baseline test accuracy',
+  },
+  {
+    value: '12',
+    label: 'Grad-CAM visualisations',
+  },
+]
+
+const researchAreas = [
+  {
+    number: '01',
+    title: 'Image classification',
     description:
-      'Explore model evaluation, classification metrics and research insights.',
+      'Generate a model prediction from a dermoscopic image and examine the classification scores across four lesion categories.',
+    link: '/analysis',
+    action: 'Explore image analysis',
+  },
+  {
+    number: '02',
+    title: 'Visual explainability',
+    description:
+      'Investigate the spatial contributions associated with model predictions through Grad-CAM and individual test-sample visualisations.',
+    link: '/explainability',
+    action: 'Explore visual explanations',
+  },
+  {
+    number: '03',
+    title: 'Experimental evaluation',
+    description:
+      'Examine baseline performance, training behaviour and classification errors using the held-out experimental test set.',
+    link: '/performance',
+    action: 'View experimental results',
   },
 ]
 
 const classes = [
-  { code: 'MEL', name: 'Melanoma' },
-  { code: 'NV', name: 'Melanocytic Nevi' },
-  { code: 'BCC', name: 'Basal Cell Carcinoma' },
-  { code: 'BKL', name: 'Benign Keratosis' },
+  {
+    code: 'MEL',
+    name: 'Melanoma',
+    type: 'Malignant',
+  },
+  {
+    code: 'NV',
+    name: 'Melanocytic Nevi',
+    type: 'Benign',
+  },
+  {
+    code: 'BCC',
+    name: 'Basal Cell Carcinoma',
+    type: 'Malignant',
+  },
+  {
+    code: 'BKL',
+    name: 'Benign Keratosis-like Lesions',
+    type: 'Benign',
+  },
+]
+
+const workflow = [
+  {
+    number: '01',
+    title: 'Dataset',
+    description: 'HAM10000',
+  },
+  {
+    number: '02',
+    title: 'Preparation',
+    description: 'Sampling and preprocessing',
+  },
+  {
+    number: '03',
+    title: 'Classification',
+    description: 'ResNet-50',
+  },
+  {
+    number: '04',
+    title: 'Interpretation',
+    description: 'Grad-CAM',
+  },
+  {
+    number: '05',
+    title: 'Evaluation',
+    description: 'Experimental assessment',
+  },
 ]
 
 export default function Home() {
   return (
-    <main>
+    <div className="bg-[#F7F6F2] text-[#142D4E]">
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#F0F9F8]">
+      {/* ======================================
+          HERO SECTION
+      ====================================== */}
 
-        <div className="absolute -right-40 -top-40 h-[600px] w-[600px] rounded-full bg-teal-200/30 blur-[120px]" />
+      <section className="page-container py-16 lg:py-20">
 
-        <div className="relative mx-auto grid min-h-[650px] max-w-7xl items-center gap-16 px-6 py-24 lg:grid-cols-2">
+        <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.08fr] lg:gap-16">
 
-          <motion.div
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-          >
+          {/* Research introduction */}
 
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white px-4 py-2 text-xs font-semibold tracking-wide text-teal-700">
-              <span className="h-2 w-2 rounded-full bg-teal-500" />
-              EXPLAINABLE AI RESEARCH PLATFORM
-            </div>
+          <div>
 
-            <h1 className="text-5xl font-extrabold leading-[1.12] tracking-tight text-[#102C3C] md:text-7xl">
-              Beyond
-              <br />
-              prediction.
-              <br />
-              <span className="text-teal-700">
-                Towards understanding.
-              </span>
-            </h1>
-
-            <p className="mt-7 max-w-xl text-lg leading-8 text-slate-600">
-              Bridging deep learning and interpretability
-              through intelligent skin lesion classification
-              and visual explanations of model decisions.
+            <p className="section-label">
+              Undergraduate Research · 2026–2027
             </p>
 
-            <div className="mt-9 flex flex-wrap gap-4">
+            <h1 className="mt-6 font-serif text-[42px] font-semibold leading-[1.08] tracking-[-0.035em] text-[#142D4E] sm:text-[52px] xl:text-[64px]">
+              Understanding
+              <br className="hidden xl:block" />
+              {' '}skin lesion
+              <br className="hidden xl:block" />
+              {' '}predictions.
+            </h1>
+
+            <p className="mt-7 max-w-xl text-[16px] leading-[1.85] text-[#526D82]">
+              DermaXAI is an academic research platform
+              investigating dermoscopic image classification
+              and the visual features associated with
+              deep learning predictions.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
 
               <Link
                 to="/analysis"
-                className="flex items-center gap-3 rounded-xl bg-teal-700 px-7 py-4 font-semibold text-white shadow-lg shadow-teal-700/20 transition hover:-translate-y-1 hover:bg-teal-800"
+                className="inline-flex items-center gap-3 rounded-md bg-[#142D4E] px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#29496D]"
               >
-                Launch Analysis
-                <ArrowUpRight size={20} />
+                Explore analysis
+                <ArrowRight size={18} />
               </Link>
 
               <Link
                 to="/research"
-                className="flex items-center gap-3 rounded-xl border border-slate-300 bg-white px-7 py-4 font-semibold text-slate-700 transition hover:border-teal-600"
+                className="inline-flex items-center gap-2 border-b border-[#526D82] py-2 text-sm font-medium text-[#142D4E] transition-colors hover:text-[#526D82]"
               >
-                Explore Research
-                <ArrowRight size={18} />
+                Research methodology
+                <ArrowUpRight size={16} />
               </Link>
 
             </div>
 
-            <div className="mt-8 flex items-center gap-2 text-sm text-slate-500">
-              <ShieldCheck size={18} className="text-teal-700" />
-              Academic research prototype
-            </div>
+            <p className="mt-7 text-xs leading-6 text-[#64748B]">
+              Academic research prototype. Not intended
+              for clinical diagnosis.
+            </p>
 
-          </motion.div>
-
-          {/* Hero Visual */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9 }}
-            className="relative overflow-hidden rounded-[32px] bg-[#102C3C] p-8 text-white shadow-2xl"
-          >
-
-            <div className="flex items-center justify-between">
-              <span className="text-xs tracking-[0.2em] text-teal-200">
-                DERMATOLOGICAL INTELLIGENCE
-              </span>
-
-              <Activity className="text-teal-300" />
-            </div>
-
-            <div className="relative my-10 flex h-64 items-center justify-center">
-
-              <div className="absolute h-64 w-64 rounded-full border border-teal-400/20" />
-              <div className="absolute h-52 w-52 rounded-full border border-teal-400/30" />
-              <div className="absolute h-40 w-40 rounded-full border border-teal-400/40" />
-
-              <motion.div
-                animate={{ y: [0, -8, 0] }}
-                transition={{
-                  duration: 4,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                className="relative flex h-32 w-32 items-center justify-center rounded-3xl border border-teal-300/40 bg-teal-400/10 shadow-2xl shadow-teal-400/20"
-              >
-                <Microscope size={65} className="text-teal-200" />
-              </motion.div>
-
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                <Cpu size={22} className="mb-3 text-teal-300" />
-                <p className="text-xs text-slate-300">
-                  MODEL ARCHITECTURE
-                </p>
-                <h3 className="mt-2 text-xl font-bold">
-                  ResNet-50
-                </h3>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                <Layers3 size={22} className="mb-3 text-teal-300" />
-                <p className="text-xs text-slate-300">
-                  EXPLAINABILITY
-                </p>
-                <h3 className="mt-2 text-xl font-bold">
-                  Grad-CAM
-                </h3>
-              </div>
-
-            </div>
-
-          </motion.div>
-
-        </div>
-      </section>
-
-      {/* Research Statistics */}
-      <section className="border-y border-slate-200 bg-white">
-
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-12 text-center md:grid-cols-4">
-
-          {[
-            ['2,000', 'Planned Image Subset'],
-            ['4', 'Lesion Categories'],
-            ['ResNet-50', 'Deep Learning Model'],
-            ['Grad-CAM', 'Explainable AI'],
-          ].map(([value, label]) => (
-            <div key={label}>
-              <h2 className="text-3xl font-extrabold text-teal-700">
-                {value}
-              </h2>
-              <p className="mt-2 text-sm text-slate-500">
-                {label}
-              </p>
-            </div>
-          ))}
-
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="mx-auto max-w-7xl px-6 py-24">
-
-        <div className="mb-14 text-center">
-
-          <p className="text-xs font-bold tracking-[0.25em] text-teal-700">
-            OUR CAPABILITIES
-          </p>
-
-          <h2 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900">
-            Intelligence you can interpret.
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-xl text-slate-500">
-            A research-driven approach to transparent
-            and interpretable artificial intelligence.
-          </p>
-
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-3">
-
-          {features.map((feature, index) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.15 }}
-              whileHover={{ y: -6 }}
-              className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm transition-shadow hover:shadow-xl"
-            >
-
-              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
-                <feature.icon size={28} />
-              </div>
-
-              <h3 className="text-xl font-bold text-slate-900">
-                {feature.title}
-              </h3>
-
-              <p className="mt-4 leading-7 text-slate-500">
-                {feature.description}
-              </p>
-
-            </motion.div>
-          ))}
-
-        </div>
-      </section>
-
-      {/* Classification Categories */}
-      <section className="bg-[#102C3C] px-6 py-20 text-white">
-
-        <div className="mx-auto max-w-7xl">
-
-          <div className="mb-10 flex items-center gap-4">
-            <Database size={32} className="text-teal-300" />
-
-            <div>
-              <p className="text-sm text-teal-300">
-                HAM10000 DATASET
-              </p>
-              <h2 className="mt-2 text-3xl font-bold">
-                Classification categories
-              </h2>
-            </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Interactive research visualisation */}
 
-            {classes.map((item) => (
+          <figure className="w-full">
+
+            <ImageComparison />
+
+            <figcaption className="mt-4 text-[13px] italic leading-6 text-[#526D82]">
+
+              <span className="font-semibold text-[#142D4E]">
+                Figure 01.
+              </span>
+              {' '}
+
+              Dermoscopic image and its corresponding
+              Grad-CAM activation overlay from the held-out
+              experimental test set. Highlighted regions
+              indicate positive contributions to the predicted
+              class, not confirmed lesion boundaries.
+
+            </figcaption>
+
+            <p className="mt-2 text-xs text-[#64748B]">
+              Drag the divider to compare the two views.
+            </p>
+
+          </figure>
+
+        </div>
+
+      </section>
+
+      {/* ======================================
+          EXPERIMENTAL STATISTICS
+      ====================================== */}
+
+      <section className="border-y border-[#DCE5ED]">
+
+        <div className="page-container py-9 lg:py-10">
+
+          <div className="grid grid-cols-2 gap-y-8 lg:grid-cols-4">
+
+            {statistics.map((stat, index) => (
               <div
-                key={item.code}
-                className="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:bg-white/10"
+                key={stat.label}
+                className={`px-4 sm:px-7 ${
+                  index === 0 ? 'lg:pl-0' : ''
+                } ${
+                  index % 2 !== 0
+                    ? 'border-l border-[#DCE5ED]'
+                    : ''
+                } ${
+                  index === 2
+                    ? 'lg:border-l lg:border-[#DCE5ED]'
+                    : ''
+                }`}
               >
-                <p className="text-sm font-bold tracking-widest text-teal-300">
-                  {item.code}
+
+                <p className="font-serif text-[38px] font-semibold leading-none tracking-tight text-[#142D4E] lg:text-[46px]">
+                  {stat.value}
                 </p>
 
-                <h3 className="mt-3 text-lg font-semibold">
-                  {item.name}
-                </h3>
+                <p className="mt-3 text-sm leading-6 text-[#526D82]">
+                  {stat.label}
+                </p>
+
               </div>
             ))}
 
           </div>
+
         </div>
+
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white px-6 py-10">
+      {/* ======================================
+          EXPLORE THE RESEARCH
+      ====================================== */}
 
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5">
+      <section className="page-container section-spacing">
+
+        <div className="grid items-end gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
 
           <div>
-            <h3 className="text-xl font-extrabold text-slate-900">
-              Derma<span className="text-teal-700">XAI</span>
-            </h3>
-            <p className="mt-2 text-sm text-slate-500">
-              Explainable AI for Skin Lesion Classification
+
+            <p className="section-label">
+              Research focus
             </p>
+
+            <h2 className="mt-4 text-4xl leading-tight text-[#142D4E] lg:text-[42px]">
+              Classification beyond prediction
+            </h2>
+
           </div>
 
-          <p className="max-w-sm text-xs leading-6 text-slate-500">
-            Academic research prototype. Not intended for
-            clinical diagnosis or medical decision-making.
+          <p className="max-w-lg text-[15px] leading-7 text-[#526D82] lg:border-l lg:border-[#DCE5ED] lg:pl-8">
+            Explore the implemented model through live
+            classification, visual interpretation and
+            experimental evaluation.
           </p>
 
         </div>
-      </footer>
 
-    </main>
+        <div className="mt-14 grid gap-10 md:grid-cols-3">
+
+          {researchAreas.map((area) => (
+            <article
+              key={area.number}
+              className="flex flex-col border-t border-[#DCE5ED] pt-7"
+            >
+
+              <span className="font-serif text-2xl text-[#526D82]">
+                {area.number}
+              </span>
+
+              <h3 className="mt-5 text-2xl text-[#142D4E]">
+                {area.title}
+              </h3>
+
+              <p className="mt-4 flex-1 text-sm leading-7 text-[#526D82]">
+                {area.description}
+              </p>
+
+              <Link
+                to={area.link}
+                className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#142D4E] hover:underline"
+              >
+                {area.action}
+                <ArrowRight size={15} />
+              </Link>
+
+            </article>
+          ))}
+
+        </div>
+
+      </section>
+
+      {/* ======================================
+          EXPERIMENTAL FRAMEWORK
+      ====================================== */}
+
+      <section className="border-y border-[#DCE5ED] bg-[#EAF0F5]">
+
+        <div className="page-container section-spacing">
+
+          <p className="section-label">
+            Experimental framework
+          </p>
+
+          <h2 className="mt-4 text-4xl text-[#142D4E]">
+            From data to interpretation
+          </h2>
+
+          <p className="mt-5 max-w-2xl leading-8 text-[#526D82]">
+            Five stages connect the source dataset to
+            the classification model, visual explanations
+            and experimental findings.
+          </p>
+
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
+
+            {workflow.map((step, index) => (
+              <div
+                key={step.number}
+                className="relative border-t border-[#A9BBCB] pt-6"
+              >
+
+                <div className="flex items-center justify-between gap-3">
+
+                  <p className="text-xs font-semibold tracking-widest text-[#526D82]">
+                    STEP {step.number}
+                  </p>
+
+                  {index < workflow.length - 1 && (
+                    <ArrowRight
+                      size={17}
+                      className="hidden text-[#7894AA] lg:block"
+                      aria-hidden="true"
+                    />
+                  )}
+
+                </div>
+
+                <h3 className="mt-4 text-xl text-[#142D4E]">
+                  {step.title}
+                </h3>
+
+                <p className="mt-3 text-sm leading-6 text-[#526D82]">
+                  {step.description}
+                </p>
+
+              </div>
+            ))}
+
+          </div>
+
+          <Link
+            to="/research"
+            className="mt-10 inline-flex items-center gap-2 text-sm font-medium text-[#142D4E] hover:underline"
+          >
+            Explore the complete methodology
+            <ArrowRight size={16} />
+          </Link>
+
+        </div>
+
+      </section>
+
+      {/* ======================================
+          CLASSIFICATION SCOPE
+      ====================================== */}
+
+      <section className="page-container section-spacing">
+
+        <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
+
+          <div>
+
+            <p className="section-label">
+              Classification scope
+            </p>
+
+            <h2 className="mt-4 text-4xl text-[#142D4E]">
+              Four lesion categories
+            </h2>
+
+            <p className="mt-6 max-w-md leading-8 text-[#526D82]">
+              The current baseline investigates four
+              selected diagnostic categories from the
+              HAM10000 dermoscopic image dataset.
+            </p>
+
+            <p className="mt-4 max-w-md text-sm leading-7 text-[#526D82]">
+              Predictions are restricted to these categories
+              and should not be interpreted as a comprehensive
+              assessment of skin conditions.
+            </p>
+
+            <Link
+              to="/research"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#142D4E] hover:underline"
+            >
+              View dataset and experimental scope
+              <ArrowRight size={15} />
+            </Link>
+
+          </div>
+
+          <div className="border-t border-[#DCE5ED]">
+
+            {classes.map((item) => (
+              <div
+                key={item.code}
+                className="grid grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[#DCE5ED] py-6 sm:grid-cols-[55px_minmax(0,1fr)_auto] sm:gap-4"
+              >
+
+                <span className="text-xs font-semibold tracking-wider text-[#526D82]">
+                  {item.code}
+                </span>
+
+                <h3 className="text-lg text-[#142D4E] sm:text-xl">
+                  {item.name}
+                </h3>
+
+                <span className="text-xs text-[#526D82]">
+                  {item.type}
+                </span>
+
+              </div>
+            ))}
+
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* ======================================
+          RESEARCH PROGRESS
+      ====================================== */}
+
+      <section className="border-t border-[#DCE5ED] bg-white">
+
+        <div className="page-container py-16 lg:py-20">
+
+          <div className="grid items-end gap-6 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+
+            <div>
+
+              <p className="section-label">
+                Research progress
+              </p>
+
+              <h2 className="mt-4 text-3xl leading-tight text-[#142D4E] lg:text-[38px]">
+                From baseline to extended research
+              </h2>
+
+            </div>
+
+            <p className="max-w-lg text-sm leading-7 text-[#526D82]">
+              The project progresses through an implemented
+              baseline phase and a proposed extended
+              research phase.
+            </p>
+
+          </div>
+
+          <div className="mt-10 grid gap-8 lg:grid-cols-2">
+
+            {/* Review 1 */}
+
+            <div className="border-t-2 border-[#142D4E] pt-7">
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+
+                <p className="section-label">
+                  Review 1
+                </p>
+
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-[#526D82]">
+
+                  <span className="h-2 w-2 rounded-full bg-[#527A68]" />
+
+                  Implemented
+
+                </span>
+
+              </div>
+
+              <h3 className="mt-5 text-[27px] text-[#142D4E]">
+                Baseline classification and Grad-CAM
+              </h3>
+
+              <p className="mt-4 max-w-xl text-sm leading-7 text-[#526D82]">
+                ResNet-50 training, held-out evaluation,
+                Grad-CAM visualisations and integration
+                into the interactive research interface.
+              </p>
+
+            </div>
+
+            {/* Review 2 */}
+
+            <div className="border-t-2 border-[#B7C8D5] pt-7">
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+
+                <p className="section-label">
+                  Review 2
+                </p>
+
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-[#526D82]">
+
+                  <span className="h-2 w-2 rounded-full border border-[#7894AA]" />
+
+                  Proposed
+
+                </span>
+
+              </div>
+
+              <h3 className="mt-5 text-[27px] text-[#142D4E]">
+                Model refinement and comparative explainability
+              </h3>
+
+              <p className="mt-4 max-w-xl text-sm leading-7 text-[#526D82]">
+                Further model optimisation, expanded dataset
+                evaluation and investigation of complementary
+                explanations using SHAP.
+              </p>
+
+            </div>
+
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-5 border-t border-[#DCE5ED] pt-7">
+
+            <p className="max-w-2xl text-xs leading-6 text-[#64748B]">
+              The current experimental results represent
+              an academic baseline. Proposed research
+              directions are not presented as completed
+              implementations.
+            </p>
+
+            <Link
+              to="/research"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#142D4E] hover:underline"
+            >
+              View research progress and limitations
+              <ArrowRight size={16} />
+            </Link>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
   )
 }

@@ -1,37 +1,144 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@400;500;600;700&display=swap');
 
 @import "tailwindcss";
 
+/* DermaXAI — Global Design System */
+
+@theme {
+  --color-primary: #142D4E;
+  --color-secondary: #526D82;
+  --color-ivory: #F7F6F2;
+  --color-surface: #FFFFFF;
+  --color-border: #DCE5ED;
+  --color-muted: #64748B;
+  --color-accent: #3B6287;
+
+  --font-sans: 'Inter', Arial, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+}
+
 :root {
-  font-family: 'DM Sans', sans-serif;
-  color: #102C3C;
-  background-color: #F8FAFC;
+  font-family: 'Inter', Arial, sans-serif;
+  color: #142D4E;
+  background-color: #F7F6F2;
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --page-width: 1280px;
+  --section-spacing: 80px;
+  --content-spacing: 32px;
+}
+
+/* Base Layout */
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.7;
 }
+
+#root {
+  min-height: 100vh;
+}
+
+/* Typography */
 
 h1, h2, h3, h4 {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
-html {
-  scroll-behavior: smooth;
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Shared Layout Utilities */
+
+.page-container {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+.section-spacing {
+  padding-block: var(--section-spacing);
+}
+
+.section-label {
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #526D82;
+}
+
+.research-panel {
+  background-color: #FFFFFF;
+  border: 1px solid #DCE5ED;
+  border-radius: 8px;
+  padding: 28px;
+}
+
+/* Accessibility */
+
+:focus-visible {
+  outline: 2px solid #3B6287;
+  outline-offset: 4px;
+}
+
 ::selection {
-  background: #CCFBF1;
-  color: #134E4A;
+  background: #DCE5ED;
+  color: #142D4E;
+}
+
+/* Responsive Layout */
+
+@media (max-width: 768px) {
+  :root {
+    --section-spacing: 48px;
+    --content-spacing: 24px;
+  }
+
+  .page-container {
+    padding-inline: 20px;
+  }
+
+  .research-panel {
+    padding: 20px;
+  }
+}
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -5,6 +5,8 @@ import {
 } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
+import Footer from './components/Footer'
+import ScrollToTop from './components/ScrollToTop'
 
 import Home from './pages/Home'
 import Analysis from './pages/Analysis'
@@ -16,33 +18,45 @@ export default function App() {
   return (
     <BrowserRouter>
 
-      <Navbar />
+      <ScrollToTop />
 
-      <Routes>
+      <div className="flex min-h-screen flex-col bg-[#F7F6F2]">
 
-        <Route path="/" element={<Home />} />
+        <Navbar />
 
-        <Route
-          path="/analysis"
-          element={<Analysis />}
-        />
+        <main className="flex-1">
 
-        <Route
-          path="/explainability"
-          element={<Explainability />}
-        />
+          <Routes>
 
-        <Route
-          path="/performance"
-          element={<Performance />}
-        />
+            <Route path="/" element={<Home />} />
 
-        <Route
-          path="/research"
-          element={<Research />}
-        />
+            <Route
+              path="/analysis"
+              element={<Analysis />}
+            />
 
-      </Routes>
+            <Route
+              path="/explainability"
+              element={<Explainability />}
+            />
+
+            <Route
+              path="/performance"
+              element={<Performance />}
+            />
+
+            <Route
+              path="/research"
+              element={<Research />}
+            />
+
+          </Routes>
+
+        </main>
+
+        <Footer />
+
+      </div>
 
     </BrowserRouter>
   )

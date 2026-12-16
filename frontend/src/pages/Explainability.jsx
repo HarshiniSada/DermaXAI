@@ -1,24 +1,15 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 
 import {
-  Layers3,
-  BrainCircuit,
-  ScanLine,
-  Image as ImageIcon,
   ArrowRight,
-  ArrowDown,
   RefreshCw,
   Download,
   Loader2,
-  AlertCircle,
-  Info,
-  ShieldCheck,
-  Clock,
-  CheckCircle2,
   X,
-  Maximize2
+  Maximize2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react'
 
 import {
@@ -27,62 +18,439 @@ import {
   getApiError
 } from '../services/api'
 
+import galleryMetadata from '../assets/gallery_metadata.json'
+
+const INITIAL_VISIBLE_COUNT = 6
+
+const configuration = [
+  ['Architecture', 'ResNet-50'],
+  ['Target layer', 'conv5_block3_out'],
+  ['Feature maps', '7 × 7 × 2048'],
+  ['Visualisation size', '224 × 224'],
+  ['Explanation type', 'Class-specific']
+]
+
 const steps = [
   {
-    icon: ImageIcon,
-    title: 'Input Image',
+    title: 'Image preparation',
     description:
-      'The dermoscopic image is resized to 224 × 224 and preprocessed for ResNet-50.'
+      'The input image is resized to 224 × 224 pixels and preprocessed for ResNet-50.'
   },
   {
-    icon: BrainCircuit,
-    title: 'Feature Extraction',
+    title: 'Feature extraction',
     description:
-      'ResNet-50 extracts hierarchical visual features from the input image.'
+      'The trained network extracts visual features from the dermoscopic image.'
   },
   {
-    icon: ScanLine,
-    title: 'Gradient Computation',
+    title: 'Gradient computation',
     description:
-      'Gradients of the predicted class score are computed with respect to the final convolutional feature maps.'
+      'Gradients of the predicted class score are computed with respect to the final residual block activations.'
   },
   {
-    icon: Layers3,
-    title: 'Activation Mapping',
+    title: 'Activation mapping',
     description:
-      'Gradient-weighted feature maps are combined to generate a spatial activation heatmap.'
+      'Spatially averaged gradients weight the feature maps. ReLU retains positive contributions.'
   },
   {
-    icon: ImageIcon,
-    title: 'Visual Explanation',
+    title: 'Visual explanation',
     description:
-      'The heatmap is resized and overlaid on the original image to highlight influential regions.'
+      'The normalised heatmap is resized and overlaid on the original image.'
   }
 ]
+
+const limitations = [
+  {
+    title: 'Spatial resolution',
+    description:
+      'The original 7 × 7 activation map is resized for display. Grad-CAM provides a coarse explanation, not precise lesion segmentation.'
+  },
+  {
+    title: 'Background contributions',
+    description:
+      'Hair, surrounding skin, image artefacts and acquisition conditions may influence the prediction.'
+  },
+  {
+    title: 'Prediction reliability',
+    description:
+      'A concentrated activation map does not establish that a prediction is correct or clinically meaningful.'
+  },
+  {
+    title: 'Clinical interpretation',
+    description:
+      'Activation intensity does not represent malignancy, disease severity or diagnostic certainty.'
+  }
+]
+
+const primaryButton =
+  'inline-flex items-center justify-center gap-2 rounded-md bg-[#142D4E] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#29496D] disabled:opacity-50'
+
+const secondaryButton =
+  'inline-flex items-center justify-center gap-2 rounded-md border border-[#A9BBCB] bg-white px-5 py-3 text-sm font-medium transition-colors hover:bg-[#EAF0F5] disabled:opacity-50'
+
+function getSampleId(image) {
+  return (
+    image.metadata?.image_id ||
+    image.filename.replace('_gradcam.png', '')
+  )
+}
+
+function formatConfidence(confidence) {
+  return `${(confidence * 100).toFixed(2)}%`
+}
+
+function SectionHeading({
+  label,
+  title,
+  description
+}) {
+  return (
+    <div>
+      <p className="section-label">
+        {label}
+      </p>
+
+      <h2 className="mt-4 text-[32px] leading-tight lg:text-[40px]">
+        {title}
+      </h2>
+
+      {description && (
+        <p className="mt-4 max-w-3xl text-sm leading-7 text-[#526D82]">
+          {description}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function PredictionStatus({ metadata }) {
+  const verified =
+    typeof metadata?.correct === 'boolean'
+
+  const colour = !verified
+    ? 'text-[#64748B]'
+    : metadata.correct
+      ? 'text-[#527B66]'
+      : 'text-[#B45353]'
+
+  const label = !verified
+    ? 'Unverified metadata'
+    : metadata.correct
+      ? 'Correct prediction'
+      : 'Incorrect prediction'
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2 text-xs font-medium ${colour}`}
+    >
+      <span className="h-2 w-2 shrink-0 rounded-full bg-current" />
+
+      {label}
+    </span>
+  )
+}
+
+function GalleryCard({
+  image,
+  onExpand,
+  onDownload
+}) {
+  const metadata = image.metadata
+  const sampleId = getSampleId(image)
+
+  return (
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-[#DCE5ED] bg-white">
+
+      {/* Sample header */}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE5ED] px-5 py-4">
+
+        <div>
+          <p className="section-label">
+            {metadata
+              ? 'Held-out test sample'
+              : 'Experimental visualisation'}
+          </p>
+
+          <h3 className="mt-2 text-xl">
+            {sampleId}
+          </h3>
+        </div>
+
+        <PredictionStatus metadata={metadata} />
+
+      </div>
+
+      {/* Grad-CAM figure */}
+
+      <button
+        type="button"
+        onClick={() => onExpand(image)}
+        aria-label={`Expand ${sampleId}`}
+        className="group relative block w-full border-b border-[#DCE5ED] bg-[#F0F2F4] p-3"
+      >
+
+        <img
+          src={getImageUrl(image.url)}
+          alt={`Original image, Grad-CAM heatmap and activation overlay for ${sampleId}`}
+          loading="lazy"
+          className="w-full object-contain"
+        />
+
+        <span className="absolute right-4 top-4 rounded-md border border-[#DCE5ED] bg-white p-2 text-[#142D4E] group-hover:bg-[#EAF0F5]">
+          <Maximize2 size={15} />
+        </span>
+
+      </button>
+
+      {/* Classification metadata */}
+
+      <div className="flex flex-1 flex-col p-5">
+
+        {metadata ? (
+          <>
+            <dl className="space-y-3 text-sm">
+
+              <div className="grid grid-cols-[100px_1fr] gap-3">
+                <dt className="text-[#526D82]">
+                  Ground truth
+                </dt>
+
+                <dd className="text-right font-medium">
+                  {metadata.actual_name}
+                </dd>
+              </div>
+
+              <div className="grid grid-cols-[100px_1fr] gap-3">
+                <dt className="text-[#526D82]">
+                  Predicted class
+                </dt>
+
+                <dd className="text-right font-medium">
+                  {metadata.predicted_name}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-[#DCE5ED] pt-3">
+                <dt className="text-[#526D82]">
+                  Model confidence
+                </dt>
+
+                <dd className="font-serif text-[25px] font-semibold tabular-nums">
+                  {formatConfidence(metadata.confidence)}
+                </dd>
+              </div>
+
+            </dl>
+
+            <div className="mt-3 h-[5px] overflow-hidden rounded-sm bg-[#E5EBF0]">
+
+              <div
+                className="h-full bg-[#3B6287]"
+                style={{
+                  width: `${Math.max(
+                    0,
+                    Math.min(
+                      100,
+                      metadata.confidence * 100
+                    )
+                  )}%`
+                }}
+              />
+
+            </div>
+
+            {metadata.confidence < 0.60 && (
+              <p className="mt-3 text-xs leading-5 text-[#80612F]">
+                Below the experimental 60% confidence
+                display threshold.
+              </p>
+            )}
+
+          </>
+        ) : (
+          <p className="text-sm leading-7 text-[#64748B]">
+            Classification metadata is unavailable.
+            No correctness assessment has been assigned.
+          </p>
+        )}
+
+        {/* Figure actions */}
+
+        <div className="mt-auto pt-5">
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE5ED] pt-4">
+
+            <button
+              type="button"
+              onClick={() => onExpand(image)}
+              className="inline-flex items-center gap-2 text-xs font-medium hover:underline"
+            >
+              <Maximize2 size={14} />
+              Expand figure
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onDownload(image)}
+              className="inline-flex items-center gap-2 text-xs font-medium text-[#526D82] hover:text-[#142D4E]"
+            >
+              <Download size={15} />
+              Download
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </article>
+  )
+}
+
+function CaseStudy({
+  image,
+  title,
+  description,
+  onExpand
+}) {
+  if (!image?.metadata) return null
+
+  const metadata = image.metadata
+
+  return (
+    <article className="overflow-hidden rounded-lg border border-[#DCE5ED] bg-white">
+
+      <div className="p-5">
+
+        <PredictionStatus metadata={metadata} />
+
+        <h3 className="mt-3 text-2xl">
+          {title}
+        </h3>
+
+        <p className="mt-2 text-xs text-[#64748B]">
+          {getSampleId(image)}
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onExpand(image)}
+        className="block w-full border-y border-[#DCE5ED] bg-[#F0F2F4] p-3"
+        aria-label={`Expand case study ${getSampleId(image)}`}
+      >
+
+        <img
+          src={getImageUrl(image.url)}
+          alt={`Grad-CAM case study for ${getSampleId(image)}`}
+          loading="lazy"
+          className="w-full object-contain"
+        />
+
+      </button>
+
+      <div className="p-5">
+
+        <dl className="space-y-3 text-sm">
+
+          <div className="grid grid-cols-[100px_1fr] gap-3">
+            <dt className="text-[#526D82]">
+              Ground truth
+            </dt>
+
+            <dd className="text-right font-medium">
+              {metadata.actual_name}
+            </dd>
+          </div>
+
+          <div className="grid grid-cols-[100px_1fr] gap-3">
+            <dt className="text-[#526D82]">
+              Prediction
+            </dt>
+
+            <dd className="text-right font-medium">
+              {metadata.predicted_name}
+            </dd>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-[#526D82]">
+              Confidence
+            </dt>
+
+            <dd className="font-serif text-2xl font-semibold">
+              {formatConfidence(metadata.confidence)}
+            </dd>
+          </div>
+
+        </dl>
+
+        <div className="mt-5 border-t border-[#DCE5ED] pt-4">
+
+          <p className="section-label">
+            Research interpretation
+          </p>
+
+          <p className="mt-3 text-sm leading-7 text-[#526D82]">
+            {description}
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onExpand(image)}
+          className="mt-4 inline-flex items-center gap-2 text-sm font-medium hover:underline"
+        >
+          Examine visualisation
+          <ArrowRight size={15} />
+        </button>
+
+      </div>
+
+    </article>
+  )
+}
 
 export default function Explainability() {
 
   const [gallery, setGallery] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [downloadError, setDownloadError] = useState('')
   const [selectedImage, setSelectedImage] = useState(null)
-  const [lastUpdated, setLastUpdated] = useState(null)
+  const [filter, setFilter] = useState('all')
+  const [showAll, setShowAll] = useState(false)
+
+  // ==========================================
+  // MANUAL GALLERY REFRESH
+  // ==========================================
 
   async function loadGallery() {
 
     setLoading(true)
     setError('')
+    setDownloadError('')
 
     try {
 
       const data = await getGallery()
 
-      setGallery(data.images || [])
-      setLastUpdated(new Date())
+      const images = (data.images || []).map(
+        (image) => ({
+          ...image,
+          metadata:
+            galleryMetadata[image.filename] || null
+        })
+      )
 
-    } catch (error) {
+      setGallery(images)
 
-      setError(getApiError(error))
+    } catch (requestError) {
+
+      setError(getApiError(requestError))
 
     } finally {
 
@@ -92,11 +460,72 @@ export default function Explainability() {
 
   }
 
-  useEffect(() => {
-    loadGallery()
-  }, [])
+  // ==========================================
+  // INITIAL GALLERY LOAD
+  // ESLINT-CORRECTED ASYNCHRONOUS EFFECT
+  // ==========================================
 
   useEffect(() => {
+
+    let active = true
+
+    async function loadInitialGallery() {
+
+      try {
+
+        const data = await getGallery()
+
+        if (!active) return
+
+        const images = (data.images || []).map(
+          (image) => ({
+            ...image,
+            metadata:
+              galleryMetadata[image.filename] || null
+          })
+        )
+
+        setGallery(images)
+
+      } catch (requestError) {
+
+        if (active) {
+          setError(getApiError(requestError))
+        }
+
+      } finally {
+
+        if (active) {
+          setLoading(false)
+        }
+
+      }
+
+    }
+
+    loadInitialGallery()
+
+    return () => {
+      active = false
+    }
+
+  }, [])
+
+  // ==========================================
+  // EXPANDED IMAGE VIEWER
+  // ==========================================
+
+  useEffect(() => {
+
+    if (!selectedImage) return
+
+    const previousOverflow =
+      document.body.style.overflow
+
+    const previousFocus =
+      document.activeElement
+
+    document.body.style.overflow = 'hidden'
 
     function handleKeyDown(event) {
 
@@ -104,19 +533,84 @@ export default function Explainability() {
         setSelectedImage(null)
       }
 
+      if (event.key === 'Tab') {
+
+        const dialog = document.getElementById(
+          'gradcam-image-viewer'
+        )
+
+        const focusable = dialog?.querySelectorAll(
+          'button:not([disabled]), a[href], [tabindex="0"]'
+        )
+
+        if (!focusable?.length) return
+
+        const first = focusable[0]
+
+        const last =
+          focusable[focusable.length - 1]
+
+        if (
+          event.shiftKey &&
+          document.activeElement === first
+        ) {
+
+          event.preventDefault()
+          last.focus()
+
+        } else if (
+          !event.shiftKey &&
+          document.activeElement === last
+        ) {
+
+          event.preventDefault()
+          first.focus()
+
+        }
+
+      }
+
     }
 
-    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener(
+      'keydown',
+      handleKeyDown
+    )
 
-    return () =>
+    document
+      .getElementById('close-gradcam-viewer')
+      ?.focus()
+
+    return () => {
+
+      document.body.style.overflow =
+        previousOverflow
+
       window.removeEventListener(
         'keydown',
         handleKeyDown
       )
 
-  }, [])
+      previousFocus?.focus()
+
+    }
+
+  }, [selectedImage])
+
+  function expandImage(image) {
+
+    setDownloadError('')
+    setSelectedImage(image)
+
+  }
+
+  // ==========================================
+  // DOWNLOAD SCIENTIFIC FIGURE
+  // ==========================================
 
   async function downloadImage(image) {
+
+    setDownloadError('')
 
     try {
 
@@ -129,6 +623,7 @@ export default function Explainability() {
       }
 
       const blob = await response.blob()
+
       const url = URL.createObjectURL(blob)
 
       const link = document.createElement('a')
@@ -137,129 +632,195 @@ export default function Explainability() {
       link.download = image.filename
 
       document.body.appendChild(link)
+
       link.click()
       link.remove()
 
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setTimeout(() => {
+        URL.revokeObjectURL(url)
+      }, 1000)
 
     } catch {
 
-      setError('Unable to download the visualisation.')
+      setDownloadError(
+        'Unable to download the visualisation. Please try again.'
+      )
 
     }
 
   }
 
+  // ==========================================
+  // GALLERY STATISTICS AND FILTERS
+  // ==========================================
+
+  const verifiedCount = gallery.filter(
+    (image) => image.metadata !== null
+  ).length
+
+  const correctCount = gallery.filter(
+    (image) => image.metadata?.correct === true
+  ).length
+
+  const incorrectCount = gallery.filter(
+    (image) => image.metadata?.correct === false
+  ).length
+
+  const filteredGallery = gallery.filter(
+    (image) => {
+
+      if (filter === 'correct') {
+        return image.metadata?.correct === true
+      }
+
+      if (filter === 'incorrect') {
+        return image.metadata?.correct === false
+      }
+
+      return true
+
+    }
+  )
+
+  const visibleGallery = showAll
+    ? filteredGallery
+    : filteredGallery.slice(
+        0,
+        INITIAL_VISIBLE_COUNT
+      )
+
+  const filters = [
+    {
+      value: 'all',
+      label: 'All samples',
+      count: gallery.length
+    },
+    {
+      value: 'correct',
+      label: 'Correct predictions',
+      count: correctCount
+    },
+    {
+      value: 'incorrect',
+      label: 'Incorrect predictions',
+      count: incorrectCount
+    }
+  ]
+
+  function changeFilter(value) {
+
+    setFilter(value)
+    setShowAll(false)
+
+  }
+
+  function scrollToGallery(value) {
+
+    changeFilter(value)
+
+    document
+      .getElementById('gallery')
+      ?.scrollIntoView({
+        behavior: 'smooth'
+      })
+
+  }
+
+  // ==========================================
+  // SELECT VERIFIED COMPARATIVE CASES
+  // ==========================================
+
+  const correctCase =
+    gallery.find(
+      (image) =>
+        getSampleId(image) === 'ISIC_0024709' &&
+        image.metadata?.correct === true
+    ) ||
+    gallery.find(
+      (image) => image.metadata?.correct === true
+    )
+
+  const incorrectCase =
+    gallery.find(
+      (image) =>
+        getSampleId(image) === 'ISIC_0025975' &&
+        image.metadata?.correct === false
+    ) ||
+    gallery.find(
+      (image) => image.metadata?.correct === false
+    )
+
   return (
 
-    <main className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F7F6F2]">
 
-      {/* Hero Section */}
+      {/* ====================================== */}
+      {/* PAGE INTRODUCTION */}
+      {/* ====================================== */}
 
-      <section className="bg-[#102C3C] text-white">
+      <section className="border-b border-[#DCE5ED]">
 
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2">
+        <div className="page-container py-14 lg:py-16">
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
+          <div className="grid items-center gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
 
-            <div className="mb-5 flex items-center gap-2 text-xs font-bold tracking-widest text-teal-300">
+            <div>
 
-              <Layers3 size={20} />
+              <p className="section-label">
+                Explainable artificial intelligence
+              </p>
 
-              EXPLAINABLE ARTIFICIAL INTELLIGENCE
+              <h1 className="mt-5 text-[42px] leading-[1.12] sm:text-[52px]">
+                Interpreting model predictions
+              </h1>
+
+              <p className="mt-5 max-w-xl text-[16px] leading-8 text-[#526D82]">
+                Investigating the spatial contributions
+                associated with skin lesion classification
+                through Gradient-weighted Class Activation
+                Mapping.
+              </p>
+
+              <a
+                href="#gallery"
+                className="mt-7 inline-flex items-center gap-3 border-b border-[#142D4E] pb-1 text-sm font-medium"
+              >
+                Explore experimental visualisations
+                <ArrowRight size={16} />
+              </a>
 
             </div>
 
-            <h1 className="text-5xl font-extrabold leading-tight tracking-tight md:text-6xl">
+            <div className="border-l border-[#DCE5ED] pl-6 lg:pl-8">
 
-              Understanding
+              <p className="section-label">
+                Technical configuration
+              </p>
 
-              <span className="block text-teal-300">
-                model decisions.
-              </span>
+              <dl className="mt-5 space-y-3">
 
-            </h1>
+                {configuration.map(
+                  ([label, value]) => (
 
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
+                    <div
+                      key={label}
+                      className="flex flex-wrap justify-between gap-3 text-sm"
+                    >
 
-              Explore how Gradient-weighted Class
-              Activation Mapping reveals the image
-              regions that influence ResNet-50
-              classification predictions.
+                      <dt className="text-[#526D82]">
+                        {label}
+                      </dt>
 
-            </p>
+                      <dd className="font-medium text-[#142D4E]">
+                        {value}
+                      </dd>
 
-            <a
-              href="#gallery"
-              className="mt-8 inline-flex items-center gap-3 rounded-xl bg-teal-600 px-6 py-4 font-semibold text-white transition hover:bg-teal-500"
-            >
+                    </div>
 
-              Explore Grad-CAM Gallery
+                  )
+                )}
 
-              <ArrowDown size={18} />
-
-            </a>
-
-          </motion.div>
-
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-8">
-
-            <Layers3
-              size={48}
-              className="mb-6 text-teal-300"
-            />
-
-            <p className="text-xs font-bold tracking-widest text-teal-300">
-
-              EXPLAINABILITY METHOD
-
-            </p>
-
-            <h2 className="mt-3 text-3xl font-extrabold">
-
-              Grad-CAM
-
-            </h2>
-
-            <p className="mt-3 text-sm leading-7 text-slate-300">
-
-              Gradient-weighted Class Activation Mapping
-
-            </p>
-
-            <div className="mt-7 space-y-4 border-t border-white/10 pt-6">
-
-              {[
-                ['Architecture', 'ResNet-50'],
-                ['Target layer', 'conv5_block3_out'],
-                ['Feature map', '7 × 7 × 2048'],
-                ['Visualisation size', '224 × 224'],
-                ['Explanation type', 'Class-specific'],
-              ].map(([label, value]) => (
-
-                <div
-                  key={label}
-                  className="flex flex-wrap justify-between gap-3 text-sm"
-                >
-
-                  <span className="text-slate-400">
-
-                    {label}
-
-                  </span>
-
-                  <span className="font-semibold text-teal-100">
-
-                    {value}
-
-                  </span>
-
-                </div>
-
-              ))}
+              </dl>
 
             </div>
 
@@ -269,66 +830,40 @@ export default function Explainability() {
 
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-10 px-6 py-12">
+      <div className="page-container pb-16">
 
-        {/* Method Explanation */}
+        {/* ====================================== */}
+        {/* RESEARCH FINDINGS */}
+        {/* ====================================== */}
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+        <section className="border-b border-[#DCE5ED] py-9">
 
-          <h2 className="text-2xl font-extrabold">
-
-            Why Explainable AI?
-
-          </h2>
-
-          <p className="mt-5 max-w-4xl leading-8 text-slate-600">
-
-            Deep learning models can produce predictions
-            without explicitly explaining the visual
-            evidence behind them. Grad-CAM provides a
-            spatial representation of image regions
-            that positively influence a selected
-            prediction.
-
-          </p>
-
-          <div className="mt-7 grid gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-y-7 lg:grid-cols-4">
 
             {[
-              [
-                'Model Interpretability',
-                'Explore which image regions influence a classification.'
-              ],
-              [
-                'Visual Transparency',
-                'Represent model activations using colour-coded heatmaps.'
-              ],
-              [
-                'Research Analysis',
-                'Investigate prediction behaviour and potential model limitations.'
-              ]
-            ].map(([title, description]) => (
+              ['Gallery visualisations', gallery.length],
+              ['Verified test samples', verifiedCount],
+              ['Correct predictions', correctCount],
+              ['Incorrect predictions', incorrectCount]
+            ].map(([label, value], index) => (
 
               <div
-                key={title}
-                className="rounded-2xl bg-teal-50 p-6"
+                key={label}
+                className={`px-4 lg:px-8 ${
+                  index === 0
+                    ? 'pl-0 lg:pl-0'
+                    : index % 2 === 1
+                      ? 'border-l border-[#DCE5ED]'
+                      : 'lg:border-l lg:border-[#DCE5ED]'
+                }`}
               >
 
-                <CheckCircle2
-                  size={25}
-                  className="text-teal-700"
-                />
+                <p className="font-serif text-[38px] font-semibold leading-none tabular-nums">
+                  {loading || error ? '—' : value}
+                </p>
 
-                <h3 className="mt-4 font-bold">
-
-                  {title}
-
-                </h3>
-
-                <p className="mt-3 text-sm leading-7 text-slate-600">
-
-                  {description}
-
+                <p className="mt-3 text-xs leading-5 text-[#526D82] sm:text-sm">
+                  {label}
                 </p>
 
               </div>
@@ -337,596 +872,995 @@ export default function Explainability() {
 
           </div>
 
-        </section>
-
-        {/* Grad-CAM Pipeline */}
-
-        <section>
-
-          <p className="text-xs font-bold tracking-widest text-teal-700">
-
-            EXPLAINABILITY PIPELINE
-
+          <p className="mt-7 max-w-4xl text-xs leading-6 text-[#64748B]">
+            These selected test samples support qualitative
+            examination of model behaviour. Their correctness
+            distribution is not a representative estimate
+            of overall test accuracy.
           </p>
 
-          <h2 className="mt-3 text-3xl font-extrabold">
-
-            How Grad-CAM Works
-
-          </h2>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-
-            {steps.map((step, index) => (
-
-              <motion.div
-                key={step.title}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-              >
-
-                <div className="flex items-center justify-between">
-
-                  <div className="rounded-xl bg-teal-50 p-3 text-teal-700">
-
-                    <step.icon size={25} />
-
-                  </div>
-
-                  <span className="text-xs font-bold text-teal-600">
-
-                    0{index + 1}
-
-                  </span>
-
-                </div>
-
-                <h3 className="mt-5 font-bold">
-
-                  {step.title}
-
-                </h3>
-
-                <p className="mt-3 text-sm leading-6 text-slate-500">
-
-                  {step.description}
-
-                </p>
-
-              </motion.div>
-
-            ))}
-
-          </div>
-
         </section>
 
-        {/* Mathematical Formulation */}
-
-        <section className="rounded-3xl bg-[#102C3C] p-8 text-white">
-
-          <h2 className="text-2xl font-extrabold">
-
-            Mathematical Foundation
-
-          </h2>
-
-          <p className="mt-3 text-sm leading-7 text-slate-300">
-
-            Grad-CAM computes the importance of each
-            feature map using spatially averaged gradients.
-
-          </p>
-
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
-
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-7">
-
-              <p className="text-xs font-bold tracking-widest text-teal-300">
-
-                EQUATION 01
-
-              </p>
-
-              <h3 className="mt-3 font-bold">
-
-                Gradient Importance Weights
-
-              </h3>
-
-              <div className="my-7 overflow-x-auto text-center font-serif text-2xl text-teal-100">
-
-                αₖᶜ = (1 / Z) Σᵢ Σⱼ ∂yᶜ / ∂Aᵢⱼᵏ
-
-              </div>
-
-              <p className="text-sm leading-7 text-slate-300">
-
-                The gradients of class score yᶜ are
-                averaged across spatial locations to
-                obtain the importance weight of each
-                feature map.
-
-              </p>
-
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-7">
-
-              <p className="text-xs font-bold tracking-widest text-teal-300">
-
-                EQUATION 02
-
-              </p>
-
-              <h3 className="mt-3 font-bold">
-
-                Class Activation Heatmap
-
-              </h3>
-
-              <div className="my-7 overflow-x-auto text-center font-serif text-2xl text-teal-100">
-
-                Lᶜ = ReLU(Σₖ αₖᶜ Aᵏ)
-
-              </div>
-
-              <p className="text-sm leading-7 text-slate-300">
-
-                The weighted feature maps are combined
-                and passed through ReLU to retain
-                positive contributions to the selected
-                class score.
-
-              </p>
-
-            </div>
-
-          </div>
-
-        </section>
-
-        {/* Heatmap Interpretation */}
-
-        <section className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-
-          <h2 className="text-2xl font-extrabold">
-
-            Interpreting the Heatmap
-
-          </h2>
-
-          <p className="mt-3 text-sm leading-7 text-slate-600">
-
-            Colours represent relative activation
-            intensity within an individual Grad-CAM map.
-
-          </p>
-
-          <div
-            className="mt-8 h-7 rounded-full"
-            style={{
-              background:
-                'linear-gradient(to right, #000080, #0000ff, #00ffff, #ffff00, #ff0000, #800000)'
-            }}
-          />
-
-          <div className="mt-4 flex justify-between text-xs font-semibold text-slate-500">
-
-            <span>Lower activation</span>
-            <span>Moderate activation</span>
-            <span>Higher activation</span>
-
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-
-            {[
-              [
-                'bg-blue-600',
-                'Blue regions',
-                'Relatively low positive activation.'
-              ],
-              [
-                'bg-yellow-400',
-                'Yellow regions',
-                'Intermediate activation intensity.'
-              ],
-              [
-                'bg-red-600',
-                'Red regions',
-                'Relatively high positive activation.'
-              ]
-            ].map(([colour, title, description]) => (
-
-              <div
-                key={title}
-                className="rounded-xl bg-slate-50 p-5"
-              >
-
-                <div className="flex items-center gap-3">
-
-                  <span className={`h-4 w-4 rounded-full ${colour}`} />
-
-                  <h3 className="font-semibold">
-
-                    {title}
-
-                  </h3>
-
-                </div>
-
-                <p className="mt-3 text-sm leading-6 text-slate-500">
-
-                  {description}
-
-                </p>
-
-              </div>
-
-            ))}
-
-          </div>
-
-          <div className="mt-6 flex items-start gap-3 rounded-xl bg-teal-50 p-5 text-sm leading-7 text-teal-800">
-
-            <Info size={22} className="shrink-0" />
-
-            Heatmap intensity does not indicate cancer
-            severity, disease probability or confirmed
-            lesion boundaries.
-
-          </div>
-
-        </section>
-
-        {/* Dynamic Grad-CAM Gallery */}
+        {/* ====================================== */}
+        {/* INTERACTIVE GRAD-CAM GALLERY */}
+        {/* ====================================== */}
 
         <section
           id="gallery"
-          className="scroll-mt-28 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm"
+          className="scroll-mt-28 pt-12 lg:pt-16"
         >
 
-          <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex flex-wrap items-end justify-between gap-6">
 
-            <div>
-
-              <p className="text-xs font-bold tracking-widest text-teal-700">
-
-                EXPERIMENTAL RESULTS
-
-              </p>
-
-              <h2 className="mt-3 text-3xl font-extrabold">
-
-                Grad-CAM Gallery
-
-              </h2>
-
-              <p className="mt-3 text-sm text-slate-500">
-
-                Visual explanations generated from
-                selected test dataset images.
-
-              </p>
-
-            </div>
+            <SectionHeading
+              label="01 / Experimental results"
+              title="Grad-CAM gallery"
+              description="Explore original dermoscopic images, class-specific activation maps and overlays alongside verified classification metadata."
+            />
 
             <button
+              type="button"
               onClick={loadGallery}
               disabled={loading}
-              className="flex items-center gap-2 rounded-xl bg-teal-50 px-5 py-3 text-sm font-semibold text-teal-700 hover:bg-teal-100 disabled:opacity-50"
+              className={secondaryButton}
             >
 
               <RefreshCw
-                size={18}
-                className={loading ? 'animate-spin' : ''}
+                size={16}
+                className={
+                  loading ? 'animate-spin' : ''
+                }
               />
 
-              Refresh Gallery
+              Refresh gallery
 
             </button>
 
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          {/* Filters */}
 
-            <span className="rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-[#DCE5ED] py-4">
 
-              {gallery.length} Visualisations
+            <div
+              className="flex flex-wrap gap-2"
+              aria-label="Filter gallery"
+            >
 
-            </span>
+              {filters.map((item) => (
 
-            <span className="rounded-full bg-teal-50 px-4 py-2 text-xs font-semibold text-teal-700">
-
-              ResNet-50 + Grad-CAM
-
-            </span>
-
-            {lastUpdated && (
-
-              <span className="text-xs text-slate-400">
-
-                Last refreshed: {lastUpdated.toLocaleTimeString()}
-
-              </span>
-
-            )}
-
-          </div>
-
-          {error && (
-
-            <div className="mt-6 flex items-start gap-3 rounded-xl bg-red-50 p-5 text-sm text-red-700">
-
-              <AlertCircle size={21} className="shrink-0" />
-
-              {error}
-
-            </div>
-
-          )}
-
-          {loading ? (
-
-            <div className="flex min-h-72 flex-col items-center justify-center">
-
-              <Loader2
-                size={42}
-                className="animate-spin text-teal-600"
-              />
-
-              <p className="mt-4 text-sm text-slate-500">
-
-                Loading visualisations...
-
-              </p>
-
-            </div>
-
-          ) : gallery.length > 0 ? (
-
-            <div className="mt-8 grid gap-6 lg:grid-cols-2">
-
-              {gallery.map((image, index) => (
-
-                <motion.div
-                  key={image.filename}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="overflow-hidden rounded-2xl border border-slate-200"
+                <button
+                  type="button"
+                  key={item.value}
+                  onClick={() =>
+                    changeFilter(item.value)
+                  }
+                  aria-pressed={
+                    filter === item.value
+                  }
+                  className={`rounded-md border px-4 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                    filter === item.value
+                      ? 'border-[#142D4E] bg-[#142D4E] text-white'
+                      : 'border-[#DCE5ED] bg-white text-[#526D82] hover:border-[#A9BBCB]'
+                  }`}
                 >
 
-                  <button
-                    onClick={() => setSelectedImage(image)}
-                    className="relative block w-full bg-slate-50 p-3"
-                  >
+                  {item.label}
 
-                    <img
-                      src={getImageUrl(image.url)}
-                      alt={`Grad-CAM visualisation ${index + 1}`}
-                      loading="lazy"
-                      className="w-full rounded-xl object-contain"
-                    />
+                  <span className="ml-2 opacity-70">
+                    {loading || error
+                      ? '—'
+                      : item.count}
+                  </span>
 
-                    <span className="absolute right-5 top-5 rounded-lg bg-[#102C3C]/80 p-2 text-white">
-
-                      <Maximize2 size={17} />
-
-                    </span>
-
-                  </button>
-
-                  <div className="flex items-center justify-between gap-4 p-5">
-
-                    <div className="min-w-0">
-
-                      <h3 className="font-bold">
-
-                        Test Sample {index + 1}
-
-                      </h3>
-
-                      <p className="mt-1 truncate text-xs text-slate-500">
-
-                        {image.filename}
-
-                      </p>
-
-                    </div>
-
-                    <button
-                      onClick={() => downloadImage(image)}
-                      aria-label="Download visualisation"
-                      className="rounded-lg bg-teal-50 p-3 text-teal-700 hover:bg-teal-100"
-                    >
-
-                      <Download size={19} />
-
-                    </button>
-
-                  </div>
-
-                </motion.div>
+                </button>
 
               ))}
 
             </div>
 
-          ) : !error ? (
+            {!loading && !error && (
 
-            <div className="mt-8 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-teal-200 bg-teal-50/40 p-8 text-center">
+              <p
+                className="text-xs text-[#64748B]"
+                aria-live="polite"
+              >
+                Showing {visibleGallery.length} of{' '}
+                {filteredGallery.length} matching samples
+              </p>
 
-              <div className="rounded-2xl bg-white p-6 shadow-sm">
+            )}
 
-                <Layers3
-                  size={48}
-                  className="text-teal-600"
-                />
+          </div>
+
+          {/* Error messages */}
+
+          {error && (
+
+            <div
+              role="alert"
+              className="mt-6 border-l-2 border-[#B45353] bg-[#FAF0EE] p-5 text-sm leading-7 text-[#854343]"
+            >
+
+              <p>{error}</p>
+
+              <button
+                type="button"
+                onClick={loadGallery}
+                className="mt-3 font-medium underline underline-offset-4"
+              >
+                Try again
+              </button>
+
+            </div>
+
+          )}
+
+          {downloadError && (
+
+            <p
+              role="alert"
+              className="mt-4 text-sm text-[#854343]"
+            >
+              {downloadError}
+            </p>
+
+          )}
+
+          {/* Loading state */}
+
+          {loading ? (
+
+            <div className="flex min-h-[260px] flex-col items-center justify-center">
+
+              <Loader2
+                size={30}
+                className="animate-spin text-[#526D82]"
+              />
+
+              <p className="mt-4 text-sm text-[#526D82]">
+                Loading experimental visualisations...
+              </p>
+
+            </div>
+
+          ) : error ? null : visibleGallery.length > 0 ? (
+
+            <>
+
+              <div className="mt-7 grid items-stretch gap-6 lg:grid-cols-2">
+
+                {visibleGallery.map((image) => (
+
+                  <GalleryCard
+                    key={image.filename}
+                    image={image}
+                    onExpand={expandImage}
+                    onDownload={downloadImage}
+                  />
+
+                ))}
 
               </div>
 
-              <h3 className="mt-6 text-xl font-bold">
+              {/* Expand or collapse gallery */}
 
-                Awaiting Grad-CAM Generation
+              {filteredGallery.length >
+                INITIAL_VISIBLE_COUNT && (
 
+                <div className="mt-8 flex flex-col items-center gap-3">
+
+                  <button
+                    type="button"
+                    aria-expanded={showAll}
+                    onClick={() => {
+
+                      if (showAll) {
+
+                        setShowAll(false)
+
+                        document
+                          .getElementById('gallery')
+                          ?.scrollIntoView({
+                            behavior: 'smooth'
+                          })
+
+                      } else {
+
+                        setShowAll(true)
+
+                      }
+
+                    }}
+                    className={secondaryButton}
+                  >
+
+                    {showAll ? (
+
+                      <>
+                        Show fewer samples
+                        <ChevronUp size={17} />
+                      </>
+
+                    ) : (
+
+                      <>
+                        Show all {filteredGallery.length} samples
+                        <ChevronDown size={17} />
+                      </>
+
+                    )}
+
+                  </button>
+
+                  <p className="text-xs text-[#64748B]">
+                    {visibleGallery.length} of{' '}
+                    {filteredGallery.length}{' '}
+                    visualisations displayed
+                  </p>
+
+                </div>
+
+              )}
+
+            </>
+
+          ) : (
+
+            <div className="mt-7 flex min-h-[220px] flex-col items-center justify-center rounded-md border border-dashed border-[#A9BBCB] p-8 text-center">
+
+              <h3 className="text-2xl">
+                No matching visualisations
               </h3>
 
-              <p className="mt-3 max-w-md text-sm leading-7 text-slate-500">
+              <p className="mt-3 max-w-md text-sm leading-7 text-[#526D82]">
 
-                Generated visualisations will automatically
-                appear here after model training,
-                evaluation and Grad-CAM generation,
-                when you refresh the gallery.
+                {gallery.length === 0
+                  ? 'Generated Grad-CAM figures will appear here when they are available from the backend.'
+                  : 'Select another filter to explore the available samples.'}
 
               </p>
 
-              <div className="mt-6 flex items-center gap-2 rounded-full bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-700">
+              {gallery.length > 0 && (
 
-                <Clock size={15} />
+                <button
+                  type="button"
+                  onClick={() => changeFilter('all')}
+                  className="mt-5 text-sm font-medium underline underline-offset-4"
+                >
+                  View all samples
+                </button>
 
-                Experimental results pending
+              )}
+
+            </div>
+
+          )}
+
+          <p className="mt-6 text-xs leading-6 text-[#64748B]">
+            Confidence scores are uncalibrated model outputs.
+            The 60% display threshold is experimental and
+            has not been clinically validated.
+          </p>
+
+        </section>
+
+        {/* ====================================== */}
+        {/* COMPARATIVE CASE STUDIES */}
+        {/* ====================================== */}
+
+        <section className="mt-14 border-t border-[#DCE5ED] pt-10 lg:mt-16">
+
+          <SectionHeading
+            label="02 / Comparative interpretation"
+            title="Beyond prediction accuracy"
+            description="Comparing correct and incorrect classifications demonstrates why visual explanations must be interpreted independently of prediction correctness."
+          />
+
+          {!loading && !error && (
+            correctCase || incorrectCase
+          ) ? (
+
+            <div className="mt-7 grid gap-6 lg:grid-cols-2">
+
+              {correctCase && (
+
+                <CaseStudy
+                  image={correctCase}
+                  title="Agreement with ground truth"
+                  description="The predicted class agrees with the recorded dataset label. However, classification correctness alone does not establish that the model relied on clinically meaningful features. The spatial explanation must be examined separately."
+                  onExpand={expandImage}
+                />
+
+              )}
+
+              {incorrectCase && (
+
+                <CaseStudy
+                  image={incorrectCase}
+                  title="Misclassification analysis"
+                  description="The predicted class differs from the recorded dataset label. This illustrates that a Grad-CAM explanation can describe the model's decision even when that decision is incorrect. Visual plausibility is not proof of classification reliability."
+                  onExpand={expandImage}
+                />
+
+              )}
+
+            </div>
+
+          ) : (
+
+            <p className="mt-6 text-sm leading-7 text-[#526D82]">
+              Comparative case studies will be available
+              when verified gallery samples are loaded.
+            </p>
+
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-4">
+
+            <button
+              type="button"
+              onClick={() =>
+                scrollToGallery('correct')
+              }
+              className={secondaryButton}
+            >
+              Explore correct predictions
+              <ArrowRight size={15} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                scrollToGallery('incorrect')
+              }
+              className={secondaryButton}
+            >
+              Explore incorrect predictions
+              <ArrowRight size={15} />
+            </button>
+
+          </div>
+
+        </section>
+
+        {/* ====================================== */}
+        {/* GRAD-CAM METHODOLOGY */}
+        {/* ====================================== */}
+
+        <section className="mt-14 border-t border-[#DCE5ED] pt-10 lg:mt-16">
+
+          <SectionHeading
+            label="03 / Explainability methodology"
+            title="How Grad-CAM works"
+            description="Grad-CAM derives a class-specific visual explanation directly from the trained classification network without requiring a separate explanation model."
+          />
+
+          <div className="mt-7 rounded-lg border border-[#DCE5ED] bg-[#EAF0F5] p-6 lg:p-8">
+
+            <div className="grid gap-7 md:grid-cols-2 xl:grid-cols-5 xl:gap-0">
+
+              {steps.map((step, index) => (
+
+                <article
+                  key={step.title}
+                  className={`${
+                    index > 0
+                      ? 'xl:border-l xl:border-[#C6D3DF] xl:pl-5'
+                      : ''
+                  } xl:pr-5`}
+                >
+
+                  <div className="flex items-center justify-between">
+
+                    <span className="font-serif text-[30px] text-[#526D82]">
+                      0{index + 1}
+                    </span>
+
+                    {index < steps.length - 1 && (
+
+                      <ArrowRight
+                        size={17}
+                        className="hidden text-[#526D82] xl:block"
+                      />
+
+                    )}
+
+                  </div>
+
+                  <h3 className="mt-3 text-xl">
+                    {step.title}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-7 text-[#526D82]">
+                    {step.description}
+                  </p>
+
+                </article>
+
+              ))}
+
+            </div>
+
+          </div>
+
+          {/* Mathematical formulation */}
+
+          <div className="mt-10">
+
+            <p className="section-label">
+              Mathematical formulation
+            </p>
+
+            <h3 className="mt-3 text-[28px]">
+              Gradient-weighted activation mapping
+            </h3>
+
+            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+
+              <article className="research-panel">
+
+                <p className="section-label">
+                  Equation 01
+                </p>
+
+                <h4 className="mt-3 font-serif text-2xl">
+                  Gradient importance weights
+                </h4>
+
+                <div className="my-6 overflow-x-auto border-y border-[#DCE5ED] bg-[#F7F6F2] px-4 py-6 text-center font-serif text-[22px]">
+
+                  <span className="whitespace-nowrap">
+
+                    α<sub>k</sub><sup>c</sup>
+
+                    {' = (1 / Z) Σᵢ Σⱼ '}
+
+                    ∂y<sup>c</sup>
+
+                    {' / ∂A'}
+
+                    <sub>ij</sub><sup>k</sup>
+
+                  </span>
+
+                </div>
+
+                <p className="text-sm leading-7 text-[#526D82]">
+
+                  Gradients of class score y<sup>c</sup>{' '}
+                  are averaged across Z spatial positions
+                  to calculate the importance weight
+                  of each feature map k.
+
+                </p>
+
+              </article>
+
+              <article className="research-panel">
+
+                <p className="section-label">
+                  Equation 02
+                </p>
+
+                <h4 className="mt-3 font-serif text-2xl">
+                  Class activation heatmap
+                </h4>
+
+                <div className="my-6 overflow-x-auto border-y border-[#DCE5ED] bg-[#F7F6F2] px-4 py-6 text-center font-serif text-[22px]">
+
+                  <span className="whitespace-nowrap">
+
+                    L<sup>c</sup>
+
+                    {' = ReLU(Σₖ α'}
+
+                    <sub>k</sub><sup>c</sup>
+
+                    {' A'}
+
+                    <sup>k</sup>
+
+                    {')'}
+
+                  </span>
+
+                </div>
+
+                <p className="text-sm leading-7 text-[#526D82]">
+                  Weighted feature maps are combined.
+                  ReLU retains positive contributions
+                  associated with the selected class score.
+                </p>
+
+              </article>
+
+            </div>
+
+            <p className="mt-5 text-xs leading-6 text-[#64748B]">
+
+              In the current implementation, gradients
+              are computed using the predicted softmax
+              class score. The target layer is
+              conv5_block3_out, with spatial dimensions
+              of 7 × 7 and 2048 feature channels.
+              The resulting heatmap is normalised
+              before colour mapping.
+
+            </p>
+
+            <a
+              href="https://doi.org/10.1109/ICCV.2017.74"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex items-center gap-2 text-sm font-medium underline underline-offset-4"
+            >
+
+              Original Grad-CAM paper — Selvaraju et al., 2017
+
+              <ArrowRight size={15} />
+
+            </a>
+
+          </div>
+
+        </section>
+
+        {/* ====================================== */}
+        {/* SCIENTIFIC INTERPRETATION */}
+        {/* ====================================== */}
+
+        <section className="mt-14 border-t border-[#DCE5ED] pt-10 lg:mt-16">
+
+          <SectionHeading
+            label="04 / Scientific interpretation"
+            title="Reading the activation map"
+            description="The colour scale represents relative positive activation intensity associated with the predicted class."
+          />
+
+          <div className="mt-7 grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
+
+            {/* Colour scale */}
+
+            <div className="research-panel">
+
+              <h3 className="text-2xl">
+                Relative activation intensity
+              </h3>
+
+              <div
+                className="mt-7 h-4 rounded-sm"
+                style={{
+                  background:
+                    'linear-gradient(to right, #000080, #0000ff, #00ffff, #ffff00, #ff0000, #800000)'
+                }}
+                role="img"
+                aria-label="Colour scale from lower blue activation to higher red activation"
+              />
+
+              <div className="mt-3 flex justify-between gap-2 text-xs text-[#64748B]">
+
+                <span>Lower</span>
+
+                <span>Moderate</span>
+
+                <span>Higher</span>
+
+              </div>
+
+              <div className="mt-7 space-y-4">
+
+                <div className="flex items-start gap-3">
+
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-[#0000FF]" />
+
+                  <div>
+
+                    <p className="text-sm font-medium">
+                      Blue regions
+                    </p>
+
+                    <p className="mt-1 text-xs leading-6 text-[#526D82]">
+                      Relatively lower positive activation.
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <div className="flex items-start gap-3">
+
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-[#D5D900]" />
+
+                  <div>
+
+                    <p className="text-sm font-medium">
+                      Green and yellow regions
+                    </p>
+
+                    <p className="mt-1 text-xs leading-6 text-[#526D82]">
+                      Intermediate relative activation.
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <div className="flex items-start gap-3">
+
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-[#D00000]" />
+
+                  <div>
+
+                    <p className="text-sm font-medium">
+                      Red regions
+                    </p>
+
+                    <p className="mt-1 text-xs leading-6 text-[#526D82]">
+                      Relatively higher positive activation
+                      for the selected class.
+                    </p>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <p className="mt-6 border-t border-[#DCE5ED] pt-5 text-xs leading-6 text-[#64748B]">
+
+                Each heatmap is normalised independently.
+                Colour intensity is not an absolute
+                quantity that can be directly compared
+                across different images.
+
+              </p>
+
+            </div>
+
+            {/* Research limitations */}
+
+            <div>
+
+              <h3 className="text-2xl">
+                Interpretation boundaries
+              </h3>
+
+              <div className="mt-5 space-y-5">
+
+                {limitations.map((item) => (
+
+                  <article
+                    key={item.title}
+                    className="border-b border-[#DCE5ED] pb-5 last:border-0 last:pb-0"
+                  >
+
+                    <h4 className="font-serif text-xl">
+                      {item.title}
+                    </h4>
+
+                    <p className="mt-2 text-sm leading-7 text-[#526D82]">
+                      {item.description}
+                    </p>
+
+                  </article>
+
+                ))}
 
               </div>
 
             </div>
 
-          ) : null}
+          </div>
 
         </section>
 
-        {/* Future Scope */}
+        {/* ====================================== */}
+        {/* FUTURE RESEARCH — SHAP */}
+        {/* ====================================== */}
 
-        <section className="rounded-3xl bg-[#102C3C] p-8 text-white">
+        <section className="mt-14 rounded-lg border border-[#DCE5ED] bg-[#EAF0F5] p-7 lg:mt-16 lg:p-9">
 
-          <div className="flex items-center gap-3 text-teal-300">
+          <div className="grid items-start gap-7 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
 
-            <Clock size={22} />
+            <div>
 
-            <p className="text-xs font-bold tracking-widest">
+              <p className="section-label">
+                05 / Future research
+              </p>
 
-              FUTURE RESEARCH
+              <h2 className="mt-4 text-[34px]">
+                Beyond Grad-CAM
+              </h2>
+
+              <p className="mt-4 text-xs font-medium uppercase tracking-wider text-[#526D82]">
+                Planned — Review 2
+              </p>
+
+            </div>
+
+            <div>
+
+              <h3 className="text-2xl">
+                SHAP-based feature attribution
+              </h3>
+
+              <p className="mt-4 text-sm leading-7 text-[#526D82]">
+
+                The next research phase will investigate
+                SHAP as a complementary explainability
+                technique and compare feature-attribution
+                explanations with gradient-based
+                visualisations.
+
+              </p>
+
+              <div className="mt-5 space-y-3 text-sm leading-6 text-[#526D82]">
+
+                {[
+                  'Implement SHAP-based image attribution.',
+                  'Compare spatial explanation patterns.',
+                  'Evaluate computational requirements.',
+                  'Investigate explanation consistency.'
+                ].map((item) => (
+
+                  <div
+                    key={item}
+                    className="flex items-start gap-3"
+                  >
+
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#526D82]" />
+
+                    <span>{item}</span>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+              <p className="mt-6 border-t border-[#C6D3DF] pt-4 text-xs font-medium leading-6 text-[#526D82]">
+
+                Current implementation: Grad-CAM.
+                SHAP has not yet been implemented
+                or experimentally evaluated.
+
+              </p>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* ====================================== */}
+        {/* RESEARCH DISCLAIMER */}
+        {/* ====================================== */}
+
+        <section className="mt-8 border-l-2 border-[#526D82] bg-[#EAF0F5] p-5">
+
+          <p className="section-label">
+            Research use only
+          </p>
+
+          <p className="mt-3 text-xs leading-6 text-[#526D82]">
+
+            DermaXAI is an academic research prototype.
+            Predictions and visual explanations are
+            intended for experimental evaluation and
+            educational purposes only. They must not
+            be used for clinical diagnosis, treatment
+            decisions or as a substitute for
+            professional medical assessment.
+
+          </p>
+
+        </section>
+
+        {/* ====================================== */}
+        {/* RELATED RESEARCH PAGES */}
+        {/* ====================================== */}
+
+        <section className="mt-10 flex flex-wrap items-center justify-between gap-6 border-t border-[#DCE5ED] pt-8">
+
+          <div>
+
+            <h3 className="text-2xl">
+              Explore model behaviour
+            </h3>
+
+            <p className="mt-3 text-sm leading-6 text-[#526D82]">
+
+              Generate a new explanation or examine
+              quantitative evaluation results.
 
             </p>
 
           </div>
 
-          <h2 className="mt-4 text-3xl font-extrabold">
+          <div className="flex flex-wrap gap-4">
 
-            Beyond Grad-CAM
+            <Link
+              to="/performance"
+              className={secondaryButton}
+            >
 
-          </h2>
+              Model performance
 
-          <p className="mt-4 max-w-3xl leading-8 text-slate-300">
+              <ArrowRight size={16} />
 
-            The next research phase will explore SHAP
-            as a complementary explainability technique
-            and investigate comparisons between
-            gradient-based and feature-attribution
-            explanations.
+            </Link>
 
-          </p>
+            <Link
+              to="/analysis"
+              className={primaryButton}
+            >
 
-          <div className="mt-6 inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-teal-200">
+              Run image analysis
 
-            SHAP — Planned for next research phase
+              <ArrowRight size={16} />
+
+            </Link>
 
           </div>
 
         </section>
 
-        {/* Disclaimer */}
-
-        <div className="flex items-start gap-4 rounded-2xl border border-teal-100 bg-teal-50 p-6">
-
-          <ShieldCheck
-            size={25}
-            className="shrink-0 text-teal-700"
-          />
-
-          <p className="text-sm leading-7 text-teal-800">
-
-            Grad-CAM provides a coarse explanation of
-            model behaviour. It does not establish
-            clinical correctness, causality or
-            diagnostic reliability. This application
-            is intended for academic research only.
-
-          </p>
-
-        </div>
-
-        <div className="text-center">
-
-          <Link
-            to="/analysis"
-            className="inline-flex items-center gap-3 rounded-xl bg-teal-700 px-8 py-4 font-semibold text-white hover:bg-teal-800"
-          >
-
-            Analyse Your Own Image
-
-            <ArrowRight size={19} />
-
-          </Link>
-
-        </div>
-
       </div>
 
-      {/* Fullscreen Image Viewer */}
+      {/* ====================================== */}
+      {/* EXPANDED IMAGE VIEWER */}
+      {/* ====================================== */}
 
       {selectedImage && (
 
         <div
+          id="gradcam-image-viewer"
           role="dialog"
           aria-modal="true"
-          aria-label="Grad-CAM image viewer"
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#102C3C]/95 p-6"
+          aria-label="Expanded Grad-CAM visualisation"
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#142D4E]/95 p-4 sm:p-8"
           onClick={() => setSelectedImage(null)}
         >
 
           <div
-            className="relative w-full max-w-6xl"
-            onClick={(event) => event.stopPropagation()}
+            className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-lg bg-white p-5 sm:p-7"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
           >
 
-            <div className="mb-4 flex justify-end gap-3">
+            {/* Modal header */}
 
-              <button
-                onClick={() => downloadImage(selectedImage)}
-                aria-label="Download image"
-                className="rounded-xl bg-white/10 p-3 text-white hover:bg-white/20"
-              >
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
 
-                <Download size={23} />
+              <div>
 
-              </button>
+                <p className="section-label">
+                  Experimental visualisation
+                </p>
 
-              <button
-                onClick={() => setSelectedImage(null)}
-                aria-label="Close image viewer"
-                className="rounded-xl bg-white/10 p-3 text-white hover:bg-white/20"
-              >
+                <h3 className="mt-2 break-all text-xl">
+                  {getSampleId(selectedImage)}
+                </h3>
 
-                <X size={23} />
+                <div className="mt-2">
 
-              </button>
+                  <PredictionStatus
+                    metadata={selectedImage.metadata}
+                  />
+
+                </div>
+
+              </div>
+
+              <div className="flex items-center gap-3">
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadImage(selectedImage)
+                  }
+                  aria-label="Download visualisation"
+                  className="rounded-md border border-[#DCE5ED] p-3 hover:bg-[#EAF0F5]"
+                >
+
+                  <Download size={19} />
+
+                </button>
+
+                <button
+                  id="close-gradcam-viewer"
+                  type="button"
+                  onClick={() =>
+                    setSelectedImage(null)
+                  }
+                  aria-label="Close image viewer"
+                  className="rounded-md border border-[#DCE5ED] p-3 hover:bg-[#EAF0F5]"
+                >
+
+                  <X size={20} />
+
+                </button>
+
+              </div>
 
             </div>
 
+            {downloadError && (
+
+              <p
+                role="alert"
+                className="mb-4 text-sm text-[#854343]"
+              >
+                {downloadError}
+              </p>
+
+            )}
+
+            {/* Full resolution scientific figure */}
+
             <img
               src={getImageUrl(selectedImage.url)}
-              alt="Expanded Grad-CAM visualisation"
-              className="max-h-[80vh] w-full rounded-2xl object-contain"
+              alt={`Expanded original image, Grad-CAM heatmap and overlay for ${getSampleId(selectedImage)}`}
+              className="max-h-[65vh] w-full border border-[#DCE5ED] object-contain"
             />
 
-            <p className="mt-4 text-center text-sm text-slate-300">
+            {/* Classification metadata */}
 
-              {selectedImage.filename}
+            {selectedImage.metadata && (
+
+              <div className="mt-6 grid gap-5 border-t border-[#DCE5ED] pt-5 sm:grid-cols-3">
+
+                <div>
+
+                  <p className="section-label">
+                    Ground truth
+                  </p>
+
+                  <p className="mt-2 text-sm font-medium">
+                    {selectedImage.metadata.actual_name}
+                  </p>
+
+                </div>
+
+                <div>
+
+                  <p className="section-label">
+                    Predicted class
+                  </p>
+
+                  <p className="mt-2 text-sm font-medium">
+                    {selectedImage.metadata.predicted_name}
+                  </p>
+
+                </div>
+
+                <div>
+
+                  <p className="section-label">
+                    Model confidence
+                  </p>
+
+                  <p className="mt-2 font-serif text-2xl font-semibold">
+
+                    {formatConfidence(
+                      selectedImage.metadata.confidence
+                    )}
+
+                  </p>
+
+                </div>
+
+              </div>
+
+            )}
+
+            <p className="mt-5 text-xs leading-6 text-[#64748B]">
+
+              Grad-CAM is a coarse visual explanation
+              of model behaviour, not a clinical
+              diagnosis or confirmed lesion boundary.
 
             </p>
 
@@ -936,9 +1870,8 @@ export default function Explainability() {
 
       )}
 
-    </main>
+    </div>
 
   )
 
 }
-

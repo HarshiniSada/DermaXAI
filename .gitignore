@@ -44,3 +44,7 @@ Thumbs.db
 *.tmp
 *.log
 gradcam/*.png
+
+frontend/src/assets/research-preview.png
+frontend/src/assets/lesion-original.png
+frontend/src/assets/lesion-gradcam.png

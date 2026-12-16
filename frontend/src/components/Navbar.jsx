@@ -1,10 +1,10 @@
 
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ScanLine, ArrowUpRight, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 
 const links = [
-  { name: 'Home', path: '/' },
+  { name: 'Overview', path: '/' },
   { name: 'Analysis', path: '/analysis' },
   { name: 'Explainability', path: '/explainability' },
   { name: 'Performance', path: '/performance' },
@@ -15,88 +15,98 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[#DCE5ED] bg-[#F7F6F2]">
 
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+      <nav
+        aria-label="Main navigation"
+        className="page-container flex min-h-[88px] items-center justify-between gap-8 py-5"
+      >
 
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-white">
-            <ScanLine size={25} />
+        {/* Brand */}
+        <Link
+          to="/"
+          onClick={() => setMenuOpen(false)}
+          className="shrink-0"
+        >
+          <div className="font-serif text-[28px] font-semibold leading-none tracking-tight text-[#142D4E]">
+            DermaXAI
           </div>
 
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-              Derma<span className="text-teal-700">XAI</span>
-            </h1>
-
-            <p className="text-[10px] font-medium tracking-widest text-slate-500">
-              INTELLIGENT DERMATOLOGY
-            </p>
-          </div>
+          <p className="mt-2 text-[11px] font-medium tracking-wide text-[#526D82]">
+            Dermoscopic Imaging Research
+          </p>
         </Link>
 
         {/* Desktop navigation */}
-        <div className="hidden items-center gap-7 lg:flex">
+        <div className="hidden items-center gap-8 lg:flex">
           {links.map((link) => (
             <NavLink
               key={link.path}
               to={link.path}
               end={link.path === '/'}
               className={({ isActive }) =>
-                `text-sm font-semibold transition-colors ${
+                `relative whitespace-nowrap py-3 text-[14px] transition-colors duration-200 ${
                   isActive
-                    ? 'text-teal-700'
-                    : 'text-slate-500 hover:text-teal-700'
+                    ? 'font-semibold text-[#142D4E]'
+                    : 'font-medium text-[#526D82] hover:text-[#142D4E]'
                 }`
               }
             >
-              {link.name}
+              {({ isActive }) => (
+                <>
+                  {link.name}
+
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 -bottom-1 h-[2px] bg-[#142D4E]"
+                    />
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </div>
 
-        {/* Action button */}
-        <Link
-          to="/analysis"
-          className="hidden items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-teal-800 hover:shadow-lg lg:flex"
-        >
-          Launch Analysis
-          <ArrowUpRight size={17} />
-        </Link>
-
         {/* Mobile menu button */}
         <button
-          onClick={() => setMenuOpen(!menuOpen)}
-          className="rounded-lg p-2 text-slate-700 lg:hidden"
-          aria-label="Toggle navigation"
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          className="rounded-md p-2 text-[#142D4E] transition-colors hover:bg-[#DCE5ED] lg:hidden"
+          aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
           aria-expanded={menuOpen}
+          aria-controls="mobile-navigation"
         >
-          {menuOpen ? <X /> : <Menu />}
+          {menuOpen ? <X size={23} /> : <Menu size={23} />}
         </button>
 
       </nav>
 
       {/* Mobile navigation */}
       {menuOpen && (
-        <div className="space-y-2 border-t border-slate-200 bg-white px-6 py-4 lg:hidden">
-          {links.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              end={link.path === '/'}
-              onClick={() => setMenuOpen(false)}
-              className={({ isActive }) =>
-                `block rounded-lg px-4 py-3 text-sm font-semibold ${
-                  isActive
-                    ? 'bg-teal-50 text-teal-700'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`
-              }
-            >
-              {link.name}
-            </NavLink>
-          ))}
+        <div
+          id="mobile-navigation"
+          className="border-t border-[#DCE5ED] bg-[#F7F6F2] px-5 py-5 lg:hidden"
+        >
+          <div className="space-y-1">
+            {links.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                end={link.path === '/'}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  `block rounded-md px-4 py-3 text-sm transition-colors ${
+                    isActive
+                      ? 'bg-[#DCE5ED] font-semibold text-[#142D4E]'
+                      : 'font-medium text-[#526D82] hover:bg-white'
+                  }`
+                }
+              >
+                {link.name}
+              </NavLink>
+            ))}
+          </div>
         </div>
       )}
 

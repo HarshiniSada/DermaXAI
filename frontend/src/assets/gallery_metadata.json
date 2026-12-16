@@ -1,0 +1,194 @@
+{
+    "ISIC_0024709_gradcam.png": {
+        "image_id": "ISIC_0024709",
+        "actual_class": "bkl",
+        "actual_name": "Benign Keratosis-like Lesions",
+        "predicted_class": "bkl",
+        "predicted_name": "Benign Keratosis-like Lesions",
+        "confidence": 0.423370361328125,
+        "correct": true,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.30856671929359436,
+            "nv": 0.053561825305223465,
+            "bcc": 0.2145010083913803,
+            "bkl": 0.423370361328125
+        }
+    },
+    "ISIC_0025083_gradcam.png": {
+        "image_id": "ISIC_0025083",
+        "actual_class": "bkl",
+        "actual_name": "Benign Keratosis-like Lesions",
+        "predicted_class": "bkl",
+        "predicted_name": "Benign Keratosis-like Lesions",
+        "confidence": 0.4946187138557434,
+        "correct": true,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.4486663043498993,
+            "nv": 0.04539518430829048,
+            "bcc": 0.011319759301841259,
+            "bkl": 0.4946187138557434
+        }
+    },
+    "ISIC_0025751_gradcam.png": {
+        "image_id": "ISIC_0025751",
+        "actual_class": "mel",
+        "actual_name": "Melanoma",
+        "predicted_class": "nv",
+        "predicted_name": "Melanocytic Nevi",
+        "confidence": 0.6214432716369629,
+        "correct": false,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.36319899559020996,
+            "nv": 0.6214432716369629,
+            "bcc": 6.021039735060185e-05,
+            "bkl": 0.015297558158636093
+        }
+    },
+    "ISIC_0025975_gradcam.png": {
+        "image_id": "ISIC_0025975",
+        "actual_class": "bcc",
+        "actual_name": "Basal Cell Carcinoma",
+        "predicted_class": "bkl",
+        "predicted_name": "Benign Keratosis-like Lesions",
+        "confidence": 0.629385769367218,
+        "correct": false,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.13968423008918762,
+            "nv": 0.026581808924674988,
+            "bcc": 0.20434826612472534,
+            "bkl": 0.629385769367218
+        }
+    },
+    "ISIC_0027814_gradcam.png": {
+        "image_id": "ISIC_0027814",
+        "actual_class": "bcc",
+        "actual_name": "Basal Cell Carcinoma",
+        "predicted_class": "bcc",
+        "predicted_name": "Basal Cell Carcinoma",
+        "confidence": 0.6222190856933594,
+        "correct": true,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.036229513585567474,
+            "nv": 0.06495488435029984,
+            "bcc": 0.6222190856933594,
+            "bkl": 0.2765965163707733
+        }
+    },
+    "ISIC_0029909_gradcam.png": {
+        "image_id": "ISIC_0029909",
+        "actual_class": "mel",
+        "actual_name": "Melanoma",
+        "predicted_class": "mel",
+        "predicted_name": "Melanoma",
+        "confidence": 0.6608466506004333,
+        "correct": true,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.6608466506004333,
+            "nv": 0.17885592579841614,
+            "bcc": 0.007177805062383413,
+            "bkl": 0.15311965346336365
+        }
+    },
+    "ISIC_0031458_gradcam.png": {
+        "image_id": "ISIC_0031458",
+        "actual_class": "nv",
+        "actual_name": "Melanocytic Nevi",
+        "predicted_class": "nv",
+        "predicted_name": "Melanocytic Nevi",
+        "confidence": 0.9269653558731079,
+        "correct": true,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.0007883262587711215,
+            "nv": 0.9269653558731079,
+            "bcc": 0.0001231307105626911,
+            "bkl": 0.07212325185537338
+        }
+    },
+    "ISIC_0032660_gradcam.png": {
+        "image_id": "ISIC_0032660",
+        "actual_class": "bcc",
+        "actual_name": "Basal Cell Carcinoma",
+        "predicted_class": "mel",
+        "predicted_name": "Melanoma",
+        "confidence": 0.42900004982948303,
+        "correct": false,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.42900004982948303,
+            "nv": 0.051124654710292816,
+            "bcc": 0.3907087743282318,
+            "bkl": 0.12916651368141174
+        }
+    },
+    "ISIC_0032883_gradcam.png": {
+        "image_id": "ISIC_0032883",
+        "actual_class": "bkl",
+        "actual_name": "Benign Keratosis-like Lesions",
+        "predicted_class": "mel",
+        "predicted_name": "Melanoma",
+        "confidence": 0.6623655557632446,
+        "correct": false,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.6623655557632446,
+            "nv": 0.10326588898897171,
+            "bcc": 0.024597767740488052,
+            "bkl": 0.2097707837820053
+        }
+    },
+    "ISIC_0033036_gradcam.png": {
+        "image_id": "ISIC_0033036",
+        "actual_class": "nv",
+        "actual_name": "Melanocytic Nevi",
+        "predicted_class": "mel",
+        "predicted_name": "Melanoma",
+        "confidence": 0.6260747909545898,
+        "correct": false,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.6260747909545898,
+            "nv": 0.3538082242012024,
+            "bcc": 0.00042390546877868474,
+            "bkl": 0.019693119451403618
+        }
+    },
+    "ISIC_0033081_gradcam.png": {
+        "image_id": "ISIC_0033081",
+        "actual_class": "mel",
+        "actual_name": "Melanoma",
+        "predicted_class": "mel",
+        "predicted_name": "Melanoma",
+        "confidence": 0.5427467226982117,
+        "correct": true,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.5427467226982117,
+            "nv": 0.3443167507648468,
+            "bcc": 0.0001442673383280635,
+            "bkl": 0.11279220879077911
+        }
+    },
+    "ISIC_0034082_gradcam.png": {
+        "image_id": "ISIC_0034082",
+        "actual_class": "nv",
+        "actual_name": "Melanocytic Nevi",
+        "predicted_class": "mel",
+        "predicted_name": "Melanoma",
+        "confidence": 0.6669123768806458,
+        "correct": false,
+        "split": "test",
+        "probabilities": {
+            "mel": 0.6669123768806458,
+            "nv": 0.275735080242157,
+            "bcc": 0.0040945871733129025,
+            "bkl": 0.05325790122151375
+        }
+    }
+}
