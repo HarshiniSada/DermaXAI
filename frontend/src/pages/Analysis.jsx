@@ -1735,7 +1735,7 @@ export default function Analysis() {
           </p>
 
           <p className="mt-3 max-w-4xl text-sm leading-7 text-[#526D82]">
-            DermaXAI provides experimental AI-generated
+            DermaXAI provides AI-generated
             image classifications and visual explanations
             across four supported skin lesion categories.
             The model cannot identify every possible skin

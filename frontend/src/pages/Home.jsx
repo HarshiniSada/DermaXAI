@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 
@@ -44,23 +43,19 @@ export default function Home() {
           <div>
 
             <p className="section-label">
-              Explainable AI for Dermoscopic Imaging
+              AI-Powered Clinical Decision Support System
             </p>
 
-            <h1 className="mt-6 font-serif text-[42px] font-semibold leading-[1.08] tracking-[-0.035em] text-[#142D4E] sm:text-[52px] xl:text-[64px]">
-              Understanding
-              <br className="hidden xl:block" />
-              {' '}skin lesion
-              <br className="hidden xl:block" />
-              {' '}predictions.
+            <h1 className="mt-6 font-serif text-[32px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#142D4E] sm:text-[40px] xl:text-[46px]">
+              Explainable Multimodal Deep Learning for
+              Skin Cancer Diagnosis in Healthcare
             </h1>
 
             <p className="mt-7 max-w-xl text-[16px] leading-[1.85] text-[#526D82]">
-              Upload a dermoscopic image to explore
-              AI-generated skin lesion classifications
-              and visual explanations.
+              DermaXAI is an AI-powered clinical decision support application that combines deep learning and explainable artificial intelligence for dermoscopic skin lesion classification and visual interpretation.
             </p>
 
+            
             <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
 
               <Link
@@ -74,7 +69,8 @@ export default function Home() {
             </div>
 
             <p className="mt-7 text-xs leading-6 text-[#64748B]">
-              Not intended for clinical diagnosis.
+              Experimental prototype. 
+              not a substitute for professional medical evaluation.
             </p>
 
           </div>

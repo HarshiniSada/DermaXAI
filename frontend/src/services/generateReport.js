@@ -738,8 +738,7 @@ export async function generateReport({
 
   y = writeParagraph(
     doc,
-    'DermaXAI provides experimental AI-generated image classifications and visual explanations across four supported skin lesion categories.',
-    margin,
+    'DermaXAI provides AI-generated image classifications and visual explanations across four supported skin lesion categories.',
     y,
     contentWidth
   )

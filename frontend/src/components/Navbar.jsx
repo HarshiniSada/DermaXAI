@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
@@ -16,21 +15,21 @@ export default function Navbar() {
 
       <nav
         aria-label="Main navigation"
-        className="page-container flex min-h-[88px] items-center justify-between gap-8 py-5"
+        className="page-container flex min-h-[88px] items-center justify-between gap-4 py-5 lg:gap-8"
       >
 
         {/* Brand */}
         <Link
           to="/"
           onClick={() => setMenuOpen(false)}
-          className="shrink-0"
+          className="min-w-0"
         >
           <div className="font-serif text-[28px] font-semibold leading-none tracking-tight text-[#142D4E]">
             DermaXAI
           </div>
 
           <p className="mt-2 text-[11px] font-medium tracking-wide text-[#526D82]">
-            AI-Powered Skin Lesion Analysis
+            Explainable Multimodal Deep Learning
           </p>
         </Link>
 
@@ -69,7 +68,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
-          className="rounded-md p-2 text-[#142D4E] transition-colors hover:bg-[#DCE5ED] lg:hidden"
+          className="shrink-0 rounded-md p-2 text-[#142D4E] transition-colors hover:bg-[#DCE5ED] lg:hidden"
           aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"

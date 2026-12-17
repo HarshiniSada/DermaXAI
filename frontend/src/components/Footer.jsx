@@ -1,4 +1,3 @@
-
 export default function Footer() {
   return (
     <footer className="border-t border-[#DCE5ED] bg-[#F7F6F2]">
@@ -13,13 +12,13 @@ export default function Footer() {
               DermaXAI
             </div>
 
-            <p className="mt-2 text-xs text-[#526D82]">
-              AI-Powered Skin Lesion Analysis
+            <p className="mt-2 max-w-[600px] text-xs leading-relaxed text-[#526D82]">
+              Explainable Multimodal Deep Learning for Skin Cancer Diagnosis in Healthcare
             </p>
           </div>
 
           {/* Copyright */}
-          <p className="text-xs text-[#526D82]">
+          <p className="shrink-0 text-xs text-[#526D82]">
             &copy; 2026 DermaXAI
           </p>
 
@@ -29,10 +28,12 @@ export default function Footer() {
         <div className="mt-6 border-t border-[#DCE5ED] pt-5">
 
           <p className="text-xs leading-relaxed text-[#526D82]">
-          DermaXAI provides AI-generated image classifications
-and visual explanations. Results are not a substitute
-for professional medical evaluation.
+            DermaXAI provides AI-generated image classifications
+            and visual explanations. Results are not a substitute
+            for professional medical evaluation.
           </p>
+
+          
 
         </div>
 

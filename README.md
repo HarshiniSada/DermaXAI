@@ -1,19 +1,21 @@
 
 # DermaXAI
 
-### Explainable Artificial Intelligence for Skin Lesion Classification Using ResNet-50 and Grad-CAM
+### Explainable Multimodal Deep Learning for Skin Cancer Diagnosis in Healthcare
 
-![Status](https://img.shields.io/badge/Status-Review%201%20Completed-blue)
+![Status](https://img.shields.io/badge/Status-Review%201%20Implementation%20Completed-blue)
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.22-orange)
 ![React](https://img.shields.io/badge/Frontend-React-61DAFB)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688)
 ![XAI](https://img.shields.io/badge/Explainability-Grad--CAM-purple)
+![Deployment](https://img.shields.io/badge/Deployment-In%20Progress-yellow)
 
 ## 1. Overview
 
 DermaXAI is an explainable artificial intelligence research
-prototype developed for dermoscopic skin lesion classification.
+prototype developed for dermoscopic skin lesion classification
+within the context of healthcare and clinical decision support.
 
 The system integrates ResNet-50 transfer learning with
 Gradient-weighted Class Activation Mapping (Grad-CAM) to
@@ -30,6 +32,54 @@ in medical image classification.
 
 It is intended exclusively for academic and research purposes.
 
+### Clinical Decision Support System (CDSS)
+
+DermaXAI is an experimental Clinical Decision Support
+System research prototype designed to investigate the
+potential of explainable deep learning in supporting
+dermoscopic skin lesion assessment.
+
+The application presents classification results,
+model confidence scores, visual explanations and
+structured case information through an interactive
+research interface.
+
+It is not a clinically validated diagnostic system.
+
+### Implementation Scope
+
+The project follows a phased research and implementation
+approach.
+
+#### Review I
+
+- Image-based ResNet-50 classification.
+- Grad-CAM visual explainability.
+- Balanced dataset experimentation.
+- Metadata-assisted case documentation.
+- Interactive research and product interfaces.
+- Structured PDF report generation.
+
+#### Review II
+
+- Clinical metadata preprocessing and encoding.
+- Multimodal feature-level fusion.
+- SHAP-based explainability.
+- Model fine-tuning and further evaluation.
+- Comparative analysis of image-only and multimodal models.
+
+The official project title represents the intended scope
+of the complete capstone project.
+
+The current Review I classification model accepts
+dermoscopic images only.
+
+Clinical metadata currently supports case documentation
+and reporting. It does not influence model predictions.
+
+Multimodal feature fusion and SHAP are planned for
+Review II and have not yet been implemented.
+
 ## 2. Project Objectives
 
 - Develop a deep learning model for skin lesion classification.
@@ -41,6 +91,10 @@ It is intended exclusively for academic and research purposes.
 - Develop an interactive interface for image analysis.
 - Investigate correct and incorrect model predictions.
 - Establish an experimental baseline for future improvements.
+- Investigate multimodal learning using dermoscopic images and clinical metadata.
+- Explore SHAP-based feature attribution.
+- Compare image-only and multimodal classification performance.
+- Investigate explainable AI within clinical decision support research.
 
 ## 3. Product Features
 
@@ -68,6 +122,25 @@ and included in exported reports. It is not used as an
 input to the classification model or stored in a patient
 database.
 
+### Metadata-Assisted Reporting
+
+The current application supports optional case metadata:
+
+- Case reference ID
+- Age
+- Sex
+- Lesion localization
+- Additional observations
+
+These fields provide contextual information for structured
+case documentation and PDF report generation.
+
+Metadata-assisted reporting is distinct from multimodal
+metadata fusion.
+
+Changing the clinical metadata does not change the
+classification model's prediction in the current version.
+
 ## 4. Dataset
 
 The project uses the HAM10000 dataset:
@@ -91,7 +164,7 @@ https://www.kaggle.com/datasets/kmader/skin-cancer-mnist-ham10000
 | DF | Dermatofibroma | 115 |
 | **Total** | | **10,015** |
 
-### Review 1 Experimental Subset
+### Review I Experimental Subset
 
 A balanced subset of 2,000 images was selected from four
 lesion categories for the initial experimental baseline.
@@ -138,6 +211,31 @@ Random seed: 42.
 Patient-level independence and image-content duplicate
 detection have not been independently established.
 
+### Dataset Metadata
+
+HAM10000 contains structured metadata fields including:
+
+| Field | Description |
+|---|---|
+| image_id | Unique image identifier |
+| lesion_id | Lesion identifier |
+| dx | Ground-truth lesion category |
+| dx_type | Diagnostic confirmation method |
+| age | Patient age |
+| sex | Recorded patient sex |
+| localization | Anatomical lesion location |
+
+Image identifiers, lesion identifiers and diagnostic labels
+support dataset preparation and experimental organization.
+
+Age, sex and lesion localization are proposed predictive
+metadata features for future multimodal experimentation.
+
+Image identifiers, lesion identifiers and diagnostic
+confirmation methods are not proposed predictive inputs.
+
+The diagnostic label remains the classification target.
+
 ## 5. Exploratory Data Analysis
 
 Exploratory data analysis was performed to investigate:
@@ -174,6 +272,25 @@ Data augmentation is applied only during training.
 
 Validation and testing images are not augmented.
 
+### Proposed Metadata Preprocessing
+
+For Review II, clinical metadata preprocessing will
+investigate:
+
+- Missing-value handling
+- Age normalization
+- Categorical encoding of sex
+- Categorical encoding of lesion localization
+- Consistent metadata feature representation
+- Handling of unknown or unavailable metadata
+
+Metadata preprocessing parameters will be fitted using
+training data only and applied consistently to validation
+and testing data.
+
+This pipeline is proposed and has not yet been implemented
+in the classification model.
+
 ## 7. Model Architecture
 
 The classification model uses ResNet-50 pretrained on
@@ -182,7 +299,7 @@ ImageNet as a feature extraction backbone.
 The original ImageNet classification head is removed
 and replaced with a custom four-class classification head.
 
-### Architecture
+### Current Review I Architecture
 
     Input Image (224 x 224 x 3)
                 |
@@ -229,7 +346,7 @@ transfer learning experiment.
 | Batch Size | 16 |
 | Training Epochs | 5 |
 | Dropout | 0.5 |
-| Backbone | Frozen |
+| Backbone Status | Frozen |
 | Random Seed | 42 |
 
 Training callbacks include:
@@ -240,10 +357,46 @@ Training callbacks include:
 
 The best model checkpoint is selected using validation loss.
 
+### Proposed Review II Multimodal Architecture
+
+The proposed multimodal architecture will investigate
+feature-level fusion between dermoscopic images and
+structured clinical metadata.
+
+    Dermoscopic Image        Clinical Metadata
+            |                       |
+            v                       v
+       ResNet-50             Metadata Preprocessing
+            |                       |
+            v                       v
+     Image Features          Metadata Encoder
+            |                       |
+            +-----------+-----------+
+                        |
+                        v
+               Feature Concatenation
+                        |
+                        v
+               Classification Head
+                        |
+                        v
+               Four-Class Prediction
+
+The proposed architecture will combine visual features
+with encoded age, sex and lesion localization information.
+
+The fused representation will be processed through a
+classification head to generate lesion category predictions.
+
+This architecture represents planned Review II research.
+
+Its effectiveness must be established through experimental
+training and comparative evaluation.
+
 ## 8. Experimental Results
 
-The following results represent the initial Review 1
-experimental baseline.
+The following results represent the initial Review I
+image-only experimental baseline.
 
 | Metric | Result |
 |---|---:|
@@ -284,6 +437,20 @@ These results establish a baseline for subsequent
 experimentation and model improvement.
 
 They do not establish clinical diagnostic reliability.
+
+### Proposed Comparative Experiments
+
+| Experiment | Model Input | Status |
+|---|---|---|
+| Image-only baseline | Dermoscopic images | Completed |
+| Metadata-only baseline | Clinical metadata | Planned |
+| Multimodal classification | Images and clinical metadata | Planned |
+
+The comparative experiments will investigate whether
+clinical metadata contributes to classification performance.
+
+No multimodal accuracy improvement is claimed before
+experimental validation.
 
 ## 9. Explainable AI Using Grad-CAM
 
@@ -329,7 +496,29 @@ clinical segmentation or proof of correct classification.
 A visually relevant heatmap can also accompany an
 incorrect model prediction.
 
+### Proposed SHAP Integration
+
+SHapley Additive exPlanations (SHAP) will be investigated
+during Review II to estimate feature contributions
+towards model predictions.
+
+The proposed research will investigate:
+
+- Image-based feature attribution
+- Clinical metadata feature attribution
+- Comparative analysis of explanation methods
+- Interpretation of correct and incorrect predictions
+- Complementary use of Grad-CAM and SHAP
+
+Grad-CAM provides spatial visual explanations, while
+SHAP can estimate individual feature contributions
+under a selected explanation configuration.
+
+SHAP has not been implemented in the current version.
+
 ## 10. System Architecture
+
+### Current Application Architecture
 
     User
       |
@@ -361,6 +550,48 @@ incorrect model prediction.
                  |
                  v
     Overlay Download / PDF Report
+
+### Metadata-Assisted Reporting Architecture
+
+    Optional Case Metadata
+              |
+              v
+    Frontend Session State
+              |
+              v
+    Classification Results + Case Information
+              |
+              v
+    Client-Side PDF Report Generation
+
+Clinical metadata is not transmitted as a predictive
+input to the current classification model.
+
+### Proposed Cloud Deployment Architecture
+
+    User Browser
+          |
+          v
+    Hosted React Frontend
+          |
+          | HTTPS / REST API
+          v
+    Cloud-Hosted FastAPI Backend
+          |
+          v
+    TensorFlow + Trained ResNet-50
+          |
+          v
+    Classification + Grad-CAM Response
+
+The proposed deployment uses Vercel for frontend hosting
+and a suitable cloud server for backend inference.
+
+Docker-based backend containerization is planned.
+
+The final hosting provider and deployment configuration
+will be documented following successful integration
+and public website testing.
 
 ## 11. Technology Stack
 
@@ -406,6 +637,21 @@ incorrect model prediction.
 - Python virtual environment
 - CPU-based model training and inference
 
+### Proposed Deployment Technologies
+
+- Docker
+- Vercel
+- Cloud virtual machine
+- Environment-based application configuration
+- HTTPS communication
+
+### Planned Research Technologies
+
+- SHAP
+- Clinical metadata encoding
+- Multimodal neural networks
+- Feature-level fusion
+
 ## 12. Repository Structure
 
     DermaXAI/
@@ -423,6 +669,7 @@ incorrect model prediction.
     |   |   |-- services/
     |   |   |-- assets/
     |   |   |-- App.jsx
+    |   |-- index.html
     |   |-- package.json
     |   |-- package-lock.json
     |
@@ -453,11 +700,16 @@ assets are maintained locally and excluded from Git.
 |---|---|
 | main | Original project implementation |
 | ui-redesign | Research interface with EDA, performance metrics and explainability gallery |
-| product-interface | Final Review 1 product interface with case information and PDF reporting |
+| product-interface | Stable Review I product interface with case information and PDF reporting |
+| deployment | Official project title updates and cloud deployment preparation |
 
 The research and product interfaces are maintained
 separately to support both experimental evaluation
 and end-user demonstration.
+
+Deployment changes are isolated from the stable
+product-interface branch to preserve the working
+local demonstration.
 
 ## 14. Installation
 
@@ -467,7 +719,7 @@ and end-user demonstration.
 - Node.js and npm
 - Git
 - Visual Studio Code or another suitable IDE
-- HAM10000 dataset
+- HAM10000 dataset for training and reproduction
 - Sufficient local storage
 
 ### Clone the Repository
@@ -547,13 +799,15 @@ From the project root:
 .\start_backend.ps1
 ```
 
-Alternatively:
+Alternatively, with the virtual environment activated:
 
 ```powershell
 python -m uvicorn api:app --host 127.0.0.1 --port 8001
 ```
 
 ### Terminal 2 - Frontend
+
+From the project root:
 
 ```powershell
 cd frontend
@@ -574,6 +828,32 @@ Once dependencies, trained models and required assets
 are installed locally, the application can perform
 inference without an active internet connection.
 
+### Cloud Deployment
+
+Current status: In progress.
+
+The cloud deployment process includes:
+
+1. Preparing the frontend production build.
+2. Configuring an environment-based backend API URL.
+3. Configuring allowed frontend origins in FastAPI.
+4. Preparing the backend Docker configuration.
+5. Provisioning a suitable cloud inference server.
+6. Transferring the trained model and required assets.
+7. Configuring HTTPS communication.
+8. Deploying the frontend.
+9. Testing backend connectivity and model readiness.
+10. Testing image classification and Grad-CAM generation.
+11. Testing PDF report generation.
+12. Reviewing upload restrictions, privacy and security.
+
+The full training dataset is not required for
+production inference when the trained model and
+necessary application assets are available.
+
+The public application URL will be documented after
+successful deployment and end-to-end testing.
+
 ## 17. API Endpoints
 
 | Method | Endpoint | Description |
@@ -587,6 +867,13 @@ inference without an active internet connection.
 
 The prediction endpoint accepts supported JPG and PNG
 images with a maximum upload size of 10 MB.
+
+The current prediction endpoint performs image-based
+classification and does not accept clinical metadata
+as a predictive model input.
+
+Future multimodal integration will require corresponding
+changes to model inference and API input handling.
 
 ## 18. PDF Analysis Reports
 
@@ -611,10 +898,16 @@ visibility setting.
 
 Reports are generated locally within the frontend.
 
+The generated PDF represents an experimental analysis
+summary rather than a clinical diagnostic report.
+
+Optional case metadata is included for documentation
+and contextual reference only.
+
 ## 19. Application Testing
 
 The following functionality was verified during
-Review 1 development:
+Review I development:
 
 - [x] Dataset integrity verification
 - [x] Image preprocessing
@@ -640,13 +933,35 @@ Review 1 development:
 
 ```powershell
 cd frontend
+npm run lint
 npm run build
 ```
 
-The production build completes successfully.
+The stable Review I product interface previously
+completed its production build successfully.
 
-A non-blocking JavaScript bundle-size warning remains
-and may be addressed through future optimization.
+A non-blocking JavaScript bundle-size warning was
+observed and may be addressed through future optimization.
+
+The deployment branch must be tested independently
+following the latest project title and configuration changes.
+
+### Cloud Deployment Testing
+
+- [ ] Updated frontend lint checks
+- [ ] Updated frontend production build
+- [ ] Docker backend build
+- [ ] Cloud backend health check
+- [ ] Cloud model readiness verification
+- [ ] Hosted frontend accessibility
+- [ ] HTTPS communication
+- [ ] Cross-origin request configuration
+- [ ] Example image inference
+- [ ] Manual image upload
+- [ ] Grad-CAM visualization
+- [ ] PDF report generation
+- [ ] Public website end-to-end testing
+- [ ] Deployment security and privacy review
 
 ## 20. Research Limitations
 
@@ -665,13 +980,20 @@ and may be addressed through future optimization.
 - External clinical validation has not been performed.
 - The model is not intended for general smartphone
   photographs or arbitrary skin conditions.
+- Clinical metadata does not influence current predictions.
+- Multimodal feature fusion has not yet been implemented.
+- SHAP-based explainability has not yet been implemented.
+- The application has not been validated for clinical use.
 
 The low-confidence warning threshold is an experimental
 interface feature and is not clinically validated.
 
+Cloud deployment does not establish clinical reliability,
+regulatory compliance or suitability for patient care.
+
 ## 21. Current Development Status
 
-### Review 1 - Completed Implementation
+### Review I - Completed Implementation
 
 - [x] Dataset acquisition
 - [x] Exploratory data analysis
@@ -688,21 +1010,42 @@ interface feature and is not clinically validated.
 - [x] Live prediction integration
 - [x] Product interface
 - [x] Case information integration
+- [x] Metadata-assisted reporting
 - [x] PDF reporting
 - [x] Offline demonstration testing
 
-### Review 2 - Planned Development
+### Deployment Phase - In Progress
+
+- [x] Separate deployment branch
+- [ ] Official project title update verification
+- [ ] Environment-based API configuration
+- [ ] Backend containerization
+- [ ] Cloud infrastructure configuration
+- [ ] Frontend hosting
+- [ ] Public application integration
+- [ ] End-to-end deployment testing
+
+### Review II - Planned Development
 
 - [ ] Expanded dataset experimentation
 - [ ] ResNet-50 fine-tuning
 - [ ] Hyperparameter optimization
-- [ ] Improved classification performance
+- [ ] Investigation of improved classification performance
+- [ ] Clinical metadata preprocessing
+- [ ] Metadata feature encoding
+- [ ] Metadata-only baseline experimentation
+- [ ] Multimodal feature-level fusion
+- [ ] Multimodal classification model training
+- [ ] Image-only and multimodal model comparison
 - [ ] SHAP implementation
+- [ ] Metadata-based feature attribution
 - [ ] Comparative explainability analysis
+- [ ] Investigation of complementary XAI techniques
 - [ ] Systematic investigation of misclassifications
 - [ ] Further robustness evaluation
 
-SHAP has not been implemented in the current version.
+Multimodal metadata fusion and SHAP have not been
+implemented in the current version.
 
 ## 22. Repository and Reproducibility Notes
 
@@ -722,11 +1065,36 @@ application until the required dataset, trained models
 and generated assets are restored or recreated.
 
 Python dependencies are listed in requirements.txt.
+
 Frontend dependency versions are maintained through
 package-lock.json.
 
 Exact reproduction of experimental results may depend
 on software versions, hardware and training conditions.
+
+### Trained Model Artifacts
+
+The existing trained model artifacts include:
+
+    models/best_model.keras
+    models/final_model.keras
+
+The best validation-loss checkpoint is used for
+the experimental inference pipeline.
+
+The trained model can be reused for deployment
+without repeating the training process.
+
+### Version Control Strategy
+
+The stable product interface is preserved independently
+from cloud deployment changes.
+
+Deployment-specific configurations should be maintained
+in the deployment branch until verified.
+
+Sensitive credentials, private keys and cloud access
+tokens must not be committed to the repository.
 
 ## 23. References
 
@@ -750,23 +1118,52 @@ on software versions, hardware and training conditions.
 
    https://arxiv.org/abs/1610.02391
 
+4. Lundberg, S. M., and Lee, S. I. (2017).
+   A Unified Approach to Interpreting Model Predictions.
+   Advances in Neural Information Processing Systems.
+
+   https://arxiv.org/abs/1705.07874
+
+   Reference for proposed Review II SHAP implementation.
+
 ## 24. Academic Information
 
-Project: DermaXAI
+**Project Name:** DermaXAI
 
-Program: Bachelor of Technology
+**Official Project Title:**
 
-Department: Computer Science and Engineering
+Explainable Multimodal Deep Learning for Skin Cancer Diagnosis in Healthcare
 
-Institution: GITAM School of Technology, Hyderabad
+**Research Domain:** Artificial Intelligence in Healthcare
 
-Development Phase: Capstone Project - Review 1
+**Application Domain:** Clinical Decision Support Systems (CDSS)
+
+**Program:** Bachelor of Technology
+
+**Department:** Computer Science and Engineering
+
+**Institution:** GITAM School of Technology, Hyderabad
+
+**Project Guide:** Giddaluru Lalitha, Assistant Professor
+
+**Development Phase:** Capstone Project - Review I Implementation
+
+**Current Model:** ResNet-50
+
+**Implemented Explainability Method:** Grad-CAM
+
+**Planned Explainability Method:** SHAP
+
+**Planned Research Extension:** Multimodal Metadata Fusion
+
+**Academic Year:** 2026-2027
 
 ## 25. Disclaimer
 
 DermaXAI is an academic research prototype developed
 to investigate deep learning and explainable artificial
-intelligence for dermoscopic image classification.
+intelligence for dermoscopic image classification within
+the context of healthcare and clinical decision support.
 
 It is not a clinically validated medical device,
 diagnostic system or substitute for professional
@@ -776,10 +1173,31 @@ Predictions, confidence scores and visual explanations
 must not be used independently to make medical
 decisions.
 
+The current model performs image-based classification
+across four supported lesion categories.
+
+The official project title reflects the intended scope
+of the complete capstone project, including proposed
+multimodal learning and explainability extensions.
+
+Clinical metadata currently supports case documentation
+and reporting only.
+
 Users should avoid entering personally identifiable
 patient information into the research application.
 
+Only authorized, appropriately de-identified research
+images should be used for demonstration and evaluation.
+
+Public deployment is intended exclusively for academic
+research and demonstration purposes.
+
 ---
 
-DermaXAI | Explainable Artificial Intelligence for
-Skin Lesion Classification | Academic Research Project
+DermaXAI | Explainable Multimodal Deep Learning for
+Skin Cancer Diagnosis in Healthcare | Academic CDSS
+Research Project
+
+GITAM School of Technology, Hyderabad
+
+2026-2027
